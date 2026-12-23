@@ -26,7 +26,7 @@ test('steady delayed callbacks can start the countdown without changing the sour
   assert.equal(view.time, 385)
   assert.equal(view.delayed, true)
   assert.equal(camera.samples.length, 1)
-  assert.deepEqual(camera.summary(), { durationMs: 2000, medianDelayMs: 360 })
+  assert.deepEqual(camera.summary(), { durationMs: 2000, medianDelayMs: 360, receivedByEnd: 1 })
 })
 
 test('a single burst or old callbacks cannot keep a missing performer on screen', () => {
@@ -77,7 +77,7 @@ test('startup and drain cover the shot exactly, including out-of-order reads and
   assert.deepEqual(camera.samples.map(v => v.t), [0, 40, 120, 160, 210, 1500])
   assert.equal(camera.samples[1].gapAfter, true)
   assert.equal(camera.samples[2].gapBefore, true)
-  assert.deepEqual(camera.summary(), { durationMs: 1500, medianDelayMs: 55 })
+  assert.deepEqual(camera.summary(), { durationMs: 1500, medianDelayMs: 55, receivedByEnd: 5 })
 })
 
 test('block the monitor immediately but apply later corrections to the right capture times', () => {
@@ -100,7 +100,7 @@ test('block the monitor immediately but apply later corrections to the right cap
   assert.equal(camera.view(1370).current, null)
   assert.equal(camera.view(1370).hz, 4)
   assert.deepEqual(camera.samples.map(s => s.t), [0, 40, 80, 200])
-  assert.deepEqual(camera.summary(), { durationMs: 1800, medianDelayMs: 40 })
+  assert.deepEqual(camera.summary(), { durationMs: 1800, medianDelayMs: 40, receivedByEnd: 4 })
 })
 
 test('the countdown alone leaves a completely unmeasured take', () => {
@@ -112,4 +112,17 @@ test('the countdown alone leaves a completely unmeasured take', () => {
   camera.observe(4050, null, 4070)
   assert.equal(camera.samples.length, 0)
   assert.equal(camera.summary()?.medianDelayMs, undefined)
+  assert.equal(camera.summary().receivedByEnd, 0)
+})
+
+test('only unretracted performance readings received before the end can guide a live take', () => {
+  const camera = new CameraReadings()
+  camera.sync(800, 1650)
+  camera.observe(790, point, 810) // pre-roll
+  camera.observe(800, point, 815)
+  camera.observe(1000, point, 1080)
+  camera.observe(2300, point, 2460) // arrived in the drain
+  camera.observe(1000, null, 2500)
+  assert.deepEqual(camera.samples.map(p => p.t), [0, 1500])
+  assert.deepEqual(camera.summary(), { durationMs: 1650, medianDelayMs: 88, receivedByEnd: 1 })
 })

@@ -102,11 +102,18 @@ export class CameraReadings {
 
   summary(): NonNullable<TrackingLog['camera']> {
     const sorted = [...this.delays.values()].sort((a, b) => a - b)
-    if (!sorted.length) return { durationMs: this.duration }
+    // A late result is useful for editing but could not guide the performer.
+    // Apply the same retractions as the edit, including those received on stop.
+    let receivedByEnd = 0
+    for (const [t, delay] of this.delays) {
+      if (t + delay <= this.duration) receivedByEnd++
+    }
+    if (!sorted.length) return { durationMs: this.duration, receivedByEnd }
     const mid = Math.floor(sorted.length / 2)
     const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
     return {
       durationMs: this.duration,
+      receivedByEnd,
       medianDelayMs: Math.round(median),
     }
   }

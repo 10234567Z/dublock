@@ -26,7 +26,8 @@ function Counters({ label, log, count }: { label: string; log: TrackingLog; coun
       </>}
       <dt>Usable observations</dt><dd>{log.usable}</dd>
       {log.camera && <>
-        <dt>During picture playback</dt><dd>{(count * 1000 / log.camera.durationMs).toFixed(1)} / s</dd>
+        <dt>Shot sample rate</dt><dd>{(count * 1000 / log.camera.durationMs).toFixed(1)} / s</dd>
+        <dt>Received by shot end</dt><dd>{log.camera.receivedByEnd} / {count}</dd>
         <dt>Median frame to result</dt><dd>{log.camera.medianDelayMs === undefined ? '—' : `${log.camera.medianDelayMs} ms`}</dd>
       </>}
       <dt>Samples on clip clock</dt><dd>{count}</dd>
@@ -35,16 +36,19 @@ function Counters({ label, log, count }: { label: string; log: TrackingLog; coun
 }
 
 export function Inspector({ shot, take, close }: { shot: Shot; take?: Take; close: () => void }) {
-  return <Dialog title="Tracking details" close={close}>
-    {shot.log.native ? <p>SmartSpectra {shot.log.native.version} · FACE_LANDMARKS. The local SDK reports points in pixels.
-      Unstable or reset results leave gaps.</p> :
+  return <Dialog title="Tracking details" close={close} className={take?.log ? 'inspector-pair' : ''}>
+    {shot.log.native ? <p><b>SmartSpectra {shot.log.native.version} · FACE_LANDMARKS</b><br />
+      The local SDK reports points in pixels. Unstable or reset results leave gaps.</p> :
       <p>MediaPipe Face Landmarker · on-device browser tracking. The local SmartSpectra SDK is inactive.</p>}
-    <Counters label="Original picture" log={shot.log} count={shot.samples.length} />
-    {take?.log && <Counters label={`Take ${take.id} · ${take.source === 'file' ? 'Imported video' : 'Camera'}`}
-      log={take.log} count={take.samples.length} />}
-    {take?.log?.camera && <p>Camera totals include setup and countdown. Only samples during the shot enter the comparison.
-      Delay is measured from the browser’s frame timestamp to the tracking response. It doesn’t measure mic latency.</p>}
-    <p>Missing or unsuitable readings leave gaps. These counts stay in memory for this session.</p>
+    <div className="passes">
+      <Counters label="Original picture" log={shot.log} count={shot.samples.length} />
+      {take?.log && <Counters label={take.source === 'rehearsal' ? `Rehearsal ${take.id} · Camera`
+        : `Take ${take.id} · ${take.source === 'file' ? 'Imported video' : 'Camera & mic'}`}
+        log={take.log} count={take.samples.length} />}
+    </div>
+    {take?.log?.camera ? <p>Camera totals include setup. Shot samples exclude the countdown. Late results still enter the edit.
+      Delay runs from camera timestamp to tracking response and excludes mic latency.</p>
+      : <p>Missing or unsuitable readings leave gaps. These counts stay in memory for this session.</p>}
     {take && take.match.verdict !== 'unmeasured' && <p>Similarity {take.match.score.toFixed(2)} on a 0–1 scale.
       This measures correlation between lip movements. Listen to check the timing.</p>}
   </Dialog>

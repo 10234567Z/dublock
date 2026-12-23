@@ -177,7 +177,8 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
     <main className="workspace">
       <span className="sr-only" aria-live="polite" aria-atomic="true">{record && announcement(record)}</span>
       <div className="workbar">
-        {live ? <div><ScanFace /><b>{sensor}</b><span className="work-date">Camera session</span></div> :
+        {live ? <div><ScanFace /><b>{sensor}</b><span className="work-date">
+          {shot.sensor === 'presage' ? 'FACE_LANDMARKS' : 'Camera session'}</span></div> :
           <button onClick={() => show('inspector')} aria-label="Tracking details" title="See tracking details">
             <ScanFace /><b>{sensor}</b><span className="work-date">{shot.samples.length} picture samples</span><ChevronRight />
           </button>}

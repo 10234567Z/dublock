@@ -23,6 +23,8 @@ export interface TrackingLog {
   usable: number
   camera?: {
     durationMs: number
+    /** Usable shot samples that reached the browser before its end, excluding the count-in. */
+    receivedByEnd: number
     /** Median time from the browser frame timestamp to a usable result during the performance. */
     medianDelayMs?: number
   }
