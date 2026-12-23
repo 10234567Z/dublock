@@ -1,0 +1,35 @@
+/** A single camera measurement. Time is in milliseconds on the clip clock.
+ * Distances are divided by the distance between the outer eye corners.
+ * Untracked time is a gap; never insert an artificial closed mouth.
+ */
+export interface LipSample {
+  t: number
+  open: number
+  width: number
+  /** Interleaved x,y in eye-distance units, relative to the centre of the mouth. */
+  contour: number[]
+}
+
+export type Sensor = 'presage' | 'mediapipe'
+
+export interface Match {
+  /** Delay the recorded audio by this many milliseconds. Negative trims its start. */
+  shiftMs: number
+  /** Unitless similarity, never a probability. */
+  score: number
+  coverage: number
+  verdict: 'match' | 'review' | 'unmeasured'
+  reason: string
+  windows: {
+    startMs: number
+    endMs: number
+    shiftMs: number | null
+    score: number
+  }[]
+}
+
+export interface PcmTake {
+  sampleRate: number
+  /** Mono, linear PCM starting at the first VIDEO frame, padded or trimmed for pre-roll. */
+  samples: Float32Array
+}
