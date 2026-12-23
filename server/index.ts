@@ -1,14 +1,13 @@
 import { createServer } from 'node:http'
-import { existsSync, readFileSync } from 'node:fs'
-import { parseEnv } from 'node:util'
+import { existsSync } from 'node:fs'
 import sirv from 'sirv'
 import { attachBridge, localHost } from './bridge.ts'
+import { getKey } from './settings.ts'
 
 const dev = process.argv.includes('--dev')
 const port = Number(process.env.PORT ?? 4173)
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Choose a PORT between 1024 and 65535.')
-const env = existsSync('.env.local') ? parseEnv(readFileSync('.env.local', 'utf8')) : {}
-const key = (process.env.PRESAGE_API_KEY ?? env.PRESAGE_API_KEY ?? '').trim()
+const key = getKey()
 if (!dev && !existsSync('dist/index.html')) throw new Error('Run npm run build first.')
 const app = dev ? (await (await import('vite')).createServer({
   server: {

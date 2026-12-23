@@ -11,9 +11,11 @@
     "dev": "tsx server/index.ts --dev",
     "build": "npm run check && vite build",
     "start": "tsx server/index.ts",
+    "doctor": "tsx server/doctor.ts",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:presage": "playwright test -c playwright.native.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
