@@ -119,7 +119,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
         <div className="format">Or drop a video here <span>·</span> MP4, MOV, WebM <span>·</span> 1.2–15 s</div>
         {native && <span className="native-ready"><ScanFace /> SmartSpectra key configured</span>}
       </section>
-      <Preview open={() => choose('line')} />
+      <Preview blocked={!!(page || source || progress)} open={() => choose('line')} />
     </main>
     <footer className="home-foot">
       <div><LockKeyhole /> Your files stay on this device.</div>

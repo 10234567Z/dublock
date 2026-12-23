@@ -19,6 +19,7 @@ test('home, consent and privacy fit on a phone; preview is a real seekable movie
   await expect.poll(() => page.locator('.monitor video').evaluate(node => (node as HTMLVideoElement).currentTime)).toBeGreaterThan(0)
   await button(page, 'Privacy').click()
   await expect(page.getByRole('dialog')).toContainText('telemetry')
+  await expect(page.locator('.monitor video')).toHaveJSProperty('paused', true)
   await page.keyboard.press('Escape')
   await button(page, 'Try an example').click()
   await fit(page, 320)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react'
 import { outerLength } from '../domain/geometry'
 import { clock, shiftLabel } from '../domain/take'
 import { ring } from './paths'
@@ -22,13 +22,38 @@ function Print() {
   </svg>
 }
 
-export function Preview({ open }: { open: () => void }) {
-  const [mode, setMode] = useState<'raw' | 'corrected'>('corrected')
+type Mode = 'raw' | 'corrected'
+
+export function Preview({ open, blocked }: { open: () => void; blocked: boolean }) {
+  const [mode, setMode] = useState<Mode>('raw')
+  const [both, setBoth] = useState(true)
   const [view, setView] = useState<'poster' | 'playing' | 'paused' | 'ended'>('poster')
   const [time, setTime] = useState(0)
   const [error, setError] = useState('')
   const ref = useRef<HTMLVideoElement>(null)
+  // Invalidate pending play promises and any queued handoff when interrupted.
+  const request = useRef(0)
   const playing = view === 'playing'
+  function pause() {
+    request.current++
+    ref.current?.pause()
+    setView(current => current === 'playing' ? 'paused' : current)
+  }
+  useEffect(() => {
+    if (blocked) pause()
+  }, [blocked])
+  useEffect(() => {
+    const video = ref.current!
+    const hide = () => { if (document.hidden) pause() }
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', pause)
+    return () => {
+      request.current++
+      video.pause()
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('pagehide', pause)
+    }
+  }, [])
   useEffect(() => {
     if (!playing) return
     let id: number
@@ -39,37 +64,63 @@ export function Preview({ open }: { open: () => void }) {
     step()
     return () => cancelAnimationFrame(id)
   }, [playing])
-  function play(type = mode) {
+  function fail() {
+    pause()
+    setView('poster')
+    setBoth(true)
+    setMode('raw')
+    setTime(0)
+    setError('Could not play the example. Check your connection or try Chrome or Edge.')
+  }
+  function play(type: Mode, compare: boolean, resume = false) {
     const el = ref.current!
+    const id = ++request.current
     setError('')
     setMode(type)
-    if (type !== mode || !el.src) {
+    setBoth(compare)
+    setView('playing')
+    if (!resume) {
       el.src = `${base}examples/line/${type}.mp4`
       setTime(0)
     }
-    if (el.ended) el.currentTime = 0
-    void el.play().catch(e => {
-      if (e.name !== 'AbortError') setError('Could not play this MP4. Try the example in Chrome or Edge.')
+    void el.play().catch(() => {
+      if (id === request.current) fail()
     })
   }
-  function toggle() {
-    if (playing) ref.current?.pause()
-    else play()
+  function finish() {
+    if (!ref.current?.ended || !playing || blocked || document.hidden) return
+    if (both && mode === 'raw') return play('corrected', true)
+    setView('ended')
+    setTime(preview.duration)
   }
-  const action = playing ? 'Pause example' : view === 'ended' ? 'Replay example' : 'Play example'
+  function toggle() {
+    if (playing) pause()
+    else if (view === 'paused') play(mode, both, true)
+    else play(both ? 'raw' : mode, both)
+  }
+  const verb = playing ? 'Pause' : view === 'ended' ? 'Replay' : view === 'paused' ? 'Resume' : 'Play'
+  const action = `${verb} ${both ? 'comparison' : mode === 'raw' ? 'raw take' : 'adjusted take'}`
+  const label = mode === 'raw' ? 'Raw take · Voice late' : `Adjusted ${shiftLabel(preview.shift)}`
+  const step = both ? (mode === 'raw' ? '1/2' : '2/2') : ''
   return <section className="deck-wrap" aria-label="Hear two exports of the same take">
     <div className="deck">
       <div className="deck-top mono">
-        <span><i /> Sync test</span>
-        <span>01 &nbsp; / &nbsp; {clock(preview.duration)} s</span>
+        <span><i /> Raw <ArrowRight aria-hidden="true" /> Adjusted</span>
+        <button className="compare" type="button" onClick={() => both ? toggle() : play('raw', true)}>
+          {both && playing ? <Pause fill="currentColor" /> : both && view === 'ended' ? <RotateCcw /> : <Play fill="currentColor" />}
+          {both ? verb : 'Play'} both
+        </button>
       </div>
+      <span className="sr-only" role="status">{view !== 'poster' &&
+        `${view === 'ended' ? 'Finished' : view === 'paused' ? 'Paused' : 'Playing'} ${step} ${label}. Open the damper.`}</span>
       <button type="button" className="monitor" onClick={toggle} aria-label={`${action} in monitor`}>
-        <Print />
+        {view === 'poster' && <Print />}
         <video ref={ref} playsInline preload="none" className={view === 'poster' ? 'out' : ''}
-          onPlaying={() => setView('playing')} onPause={() => setView('paused')}
-          onEnded={() => { setView('ended'); setTime(preview.duration) }} aria-label="Open the damper." />
+          onPause={e => { if (playing && e.currentTarget.paused && !e.currentTarget.ended) pause() }}
+          onError={e => { if (e.currentTarget.error) fail() }}
+          onEnded={finish} aria-label="Open the damper." />
         <span className="focus-marks" />
-        {view !== 'poster' && <span className="monitor-label mono">{mode === 'raw' ? 'Raw take' : `Adjusted ${shiftLabel(preview.shift)}`}</span>}
+        {view !== 'poster' && <span className="monitor-label mono">{step && <b>{step} </b>}{label}</span>}
         {view !== 'poster' && <span className="example-sub">Open the damper.</span>}
       </button>
       <div className="deck-track">
@@ -83,13 +134,13 @@ export function Preview({ open }: { open: () => void }) {
         <span className="mono">{clock(time)}</span>
       </div>
       <div className="ab-switch">
-        <button type="button" aria-pressed={mode === 'raw'} onClick={() => play('raw')}>Raw take</button>
-        <button type="button" aria-pressed={mode === 'corrected'} onClick={() => play('corrected')}>Adjusted <span>{shiftLabel(preview.shift)}</span></button>
+        <button type="button" aria-pressed={mode === 'raw'} onClick={() => play('raw', false)}>Raw take</button>
+        <button type="button" aria-pressed={mode === 'corrected'} onClick={() => play('corrected', false)}>Adjusted <span>{shiftLabel(preview.shift)}</span></button>
       </div>
     </div>
     <div className="deck-details">
       <ExampleCredit />
-      <button className="text-link" type="button" onClick={() => { ref.current?.pause(); open() }}>Inspect this edit <ArrowUpRight /></button>
+      <button className="text-link" type="button" onClick={open}>Inspect this edit <ArrowUpRight /></button>
     </div>
     {error && <Notice message={error} clear={() => setError('')} />}
   </section>

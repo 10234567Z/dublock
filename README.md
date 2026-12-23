@@ -12,6 +12,8 @@
 
 Use current desktop Chrome or Edge. No login, camera or microphone is needed for the examples. Use only with a consenting adult performer.
 
+**Five-second comparison:** On the [home page](https://10234567z.github.io/dublock/), choose **Play both**. You’ll hear the raw voice and then the same recording 240 ms earlier. Both previews are exports; choose **Inspect this edit** to measure the two inputs yourself.
+
 1. Open **Try an example → One short line**. Review the disclosure, confirm and open the studio. Both recordings are measured on each run.
 2. Play **Raw**. The voice comes from a second performance of “Open the damper” on a different day. The first MP4 has no audio track.
 3. Pause around **1.37 s** and choose **Focus lips**. White shows the original lips closing. Orange shows the second take still open. Switch to **Adjusted** without moving the playhead. In the filmed run the suggestion was **240 ms earlier**. Listen again.

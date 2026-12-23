@@ -41,7 +41,11 @@
   box-shadow: 0 28px 45px -27px #221d1852, 0 4px 10px -5px #151b0f35, inset 0 2px 0 #ffffff18;
   background: linear-gradient(142deg, #282a26, #181a18 74%); color: #efeee6; padding: 0 21px 21px; border: 1px solid #0b0e09; border-radius: 24px;
 }
-.deck-top { height: 53px; letter-spacing: .115em; font-size: 10.5px; color: #b8bbb1 }
+.deck-top { height: 62px; letter-spacing: .09em; font-size: 11px; color: #b8bbb1 }
+.compare { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 132px; height: 36px; border-radius: 24px; font: 800 .875rem 'Manrope Variable', sans-serif; color: #1b1c19; background: var(--tangerine) }
+.compare:hover { background: #ffa184 }
+.compare svg { width: 14px; height: 14px }
+.monitor-label b { color: #ff987b }
 .deck-top span { gap: 9px }
 .deck-top span:first-child { color: #e7e9e0 }
 .deck-top i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px #ff512e66 }
@@ -85,7 +89,7 @@
   .hero-actions .btn { padding: 0 18px; font-size: .91rem }
   .deck { border-radius: 19px; padding-inline: 16px; padding-bottom: 16px }
   .deck-track { gap: 13px; height: 65px }
-  .deck-top { height: 43px }
+  .deck-top { height: 56px }
 }
 @media(min-width: 881px) and (max-height: 790px) {
   .home-head { height: 74px }
@@ -117,7 +121,9 @@
   .hero-actions .btn { flex: 1; margin: 0; font-size: .86rem; height: 47px; padding: 0 9px; gap: 8px }
   .format { font-size: .735rem; margin-top: 12px }
   .deck { padding: 0 12px 12px; border-radius: 16px }
-  .deck-top { font-size: 9.5px; height: 38px }
+  .deck-top { font-size: 10px; height: 52px }
+  .deck-top span { gap: 5px }
+  .compare { min-width: 113px; height: 34px; font-size: .78rem; gap: 5px }
   .deck-play { width: 34px; height: 34px }
   .deck-track { height: 56px; gap: 12px }
   .deck-details { margin-top: 12px; gap: 6px }
