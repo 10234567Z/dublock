@@ -72,7 +72,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
   window.addEventListener('pagehide', ended)
   window.addEventListener('keydown', escape)
   const readings = new CameraReadings()
-  const state: Live = { ...initialLive, samples: readings.samples }
+  const state: Live = { ...initialLive }
   const render = (values: Partial<Live>) => {
     Object.assign(state, values)
     if (!signal.aborted) update({ ...state })

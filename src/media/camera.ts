@@ -12,6 +12,11 @@ const countIn = 3000
 
 export class CameraReadings {
   private series = new LipSeries()
+  // Validation can arrive before or after the corresponding landmarks.
+  // The monitor may withhold a reading immediately; the edit follows the
+  // worker's final timestamp-specific corrections after it drains.
+  private monitor = new LipSeries()
+  private blocks: { from: number; until: number }[] = []
   private arrivals = new Map<number, number>()
   private delays = new Map<number, number>()
   private pending?: Reading[]
@@ -38,7 +43,14 @@ export class CameraReadings {
     this.duration = duration
     const pending = this.pending
     this.pending = undefined
+    for (const { from, until } of this.blocks) {
+      if (until > zero) this.monitor.add(Math.max(0, from - zero), null)
+    }
     pending?.forEach(item => this.keep(item))
+  }
+
+  private blockedAt(t: number) {
+    return this.blocks.some(({ from, until }) => from <= t && t < until)
   }
 
   private keep(item: Reading) {
@@ -49,6 +61,7 @@ export class CameraReadings {
     const time = item.t - this.zero
     if (time < 0 || time > this.duration) return
     this.series.add(time, item.sample)
+    this.monitor.add(time, this.blockedAt(item.t) ? null : item.sample)
     if (item.sample) this.delays.set(time, Math.max(0, item.arrival - item.t))
     else this.delays.delete(time)
   }
@@ -62,7 +75,23 @@ export class CameraReadings {
 
   guide({ message, blocked, t }: Guidance) {
     this.hint = message
-    if (this.blocked && !blocked && t !== undefined) this.resumeAt = t
+    if (blocked && !this.blocked) {
+      const from = t ?? this.observedThrough
+      this.blocks.push({ from, until: Infinity })
+      // A warning can follow the first results for its interval. Remove them
+      // from the trace and insert a boundary even if it had no landmarks.
+      const start = Math.max(0, from - this.zero)
+      if (Number.isFinite(this.zero)) {
+        this.monitor.add(start, null)
+        for (const p of this.monitor.samples.slice()) {
+          if (p.t >= start) this.monitor.add(p.t, null)
+        }
+      }
+    }
+    if (!blocked && this.blocked) {
+      this.resumeAt = t ?? this.observedThrough
+      this.blocks.at(-1)!.until = this.resumeAt
+    }
     this.blocked = blocked
     if (blocked) this.loseLock()
   }
@@ -100,8 +129,10 @@ export class CameraReadings {
     const performing = Number.isFinite(this.zero)
     const at = performing ? this.latest - this.zero : 0
     const current = at >= 0 && at <= this.duration ? this.current : null
+    let hz = 0
+    for (const t of this.arrivals.keys()) if (!this.blockedAt(t)) hz++
     return {
-      current, time, at: current ? at : time, hz: this.arrivals.size, hint: this.hint,
+      current, time, at: current ? at : time, hz, hint: this.hint, samples: this.monitor.samples,
       observedThrough: Math.max(0, this.observedThrough - this.zero),
       delayed: !!current && time - at > 180,
       count: remaining === undefined ? 0 : Math.max(0, Math.ceil(remaining / 1000)),

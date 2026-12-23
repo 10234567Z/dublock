@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CameraReadings } from '../src/media/camera.ts'
+import { sampleAt } from '../src/domain/geometry.ts'
 
 // Clock and buffer arithmetic only. These values never come from a device.
 const point = { t: 0, width: .5, open: .1, contour: [] }
@@ -134,6 +135,33 @@ test('block the monitor immediately but apply later corrections to the right cap
   assert.equal(camera.view(1370).hz, 4)
   assert.deepEqual(camera.samples.map(s => s.t), [0, 40, 80, 200])
   assert.deepEqual(camera.summary(), { durationMs: 1800, medianDelayMs: 40, receivedByEnd: 4 })
+})
+
+test('a blocking status hides provisional lip readings from closure feedback before SDK drain', () => {
+  const camera = new CameraReadings()
+  camera.sync(1000, 2000)
+  const narrow = { ...point, open: .01 }
+  camera.observe(1360, point, 1390)
+  camera.observe(1400, narrow, 1430)
+  camera.observe(1440, narrow, 1470)
+  camera.guide({ type: 'guidance', t: 1400, message: 'Keep only one face in view.', blocked: true })
+  for (const t of [1480, 1520, 1560, 1600]) camera.observe(t, narrow, t + 30)
+  const live = camera.view(1640)
+  assert.equal(live.hz, 1)
+  assert.equal(live.current, null)
+  assert.equal(live.observedThrough, 600)
+  assert.equal(sampleAt(live.samples, 520), null)
+  assert.equal(sampleAt(live.samples, 400), null)
+  camera.guide({ type: 'guidance', t: 1600, message: '', blocked: false })
+  camera.observe(1580, narrow, 1650) // Out-of-order landmark from the blocked interval.
+  camera.observe(1640, point, 1670)
+  assert.equal(sampleAt(camera.view(1680).samples, 580), null)
+  assert.equal(sampleAt(camera.view(1680).samples, 640)?.open, point.open)
+  // The worker knows the exact end of the block after all callbacks settle.
+  for (const t of [1400, 1440, 1480, 1520, 1560, 1580]) camera.observe(t, null, 3000)
+  assert.deepEqual(camera.samples.map(s => s.t), [360, 600, 640])
+  assert.equal(sampleAt(camera.samples, 520), null)
+  assert.equal(camera.summary().receivedByEnd, 3)
 })
 
 test('the countdown alone leaves a completely unmeasured take', () => {
