@@ -16,7 +16,7 @@ Use current desktop Chrome or Edge. No login, camera or microphone is needed for
 
 1. Open **Try an example → One short line**. Review the disclosure, confirm and open the studio. Both recordings are measured on each run.
 2. Play **Raw**. The voice comes from a second performance of “Open the damper” on a different day. The first MP4 has no audio track.
-3. While paused, choose **Check closure**. This finds a frame from the two measurements, around **1.37 s** in our run. You can also scrub there and choose **Focus lips**. White shows the original lips closing. Orange shows the second take still open. Switch to **Adjusted** without moving the playhead. In the filmed run the suggestion was **240 ms earlier**. Listen again.
+3. While paused, choose **Check closure**. This finds a frame from the two measurements, around **1.37 s** in our run. You can also scrub there and choose **Focus lips**. The original lips (solid white) are closing. The second take (dashed orange) is still open. Switch to **Adjusted** without moving the playhead. Both labels now read **narrow**. In the filmed run the suggestion was **240 ms earlier**. Listen again.
 4. Choose **Export → Save MP4** or **Save WAV**. The MP4 copies the compressed picture and replaces the entire soundtrack. No titles, contours or camera preview are burned in.
 5. End the session. Open [A change of pace](https://10234567z.github.io/dublock/?example=pace). The phrase estimates disagree. Select a phrase to inspect it and listen before changing anything.
 

@@ -106,9 +106,10 @@ body:has(.studio) { background: #141614 }
   border-radius: 9px; flex: 1; border: 1px solid #31352f; min-height: 132px; overflow: hidden;
 }
 .scope-key { padding: 11px 13px 0; gap: 16px; font-size: 10px; color: #d3d5cb; letter-spacing: .075em }
+.scope-key small { text-transform: none; letter-spacing: 0; font: 600 .735rem/1.2 'Manrope Variable', sans-serif; color: #c1c7bd }
 .shot-key, .take-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
-.shot-key::before, .take-key::before { content: ''; height: 2px; width: 12px; display: inline-block; background: #f2f0e4; border-radius: 3px }
-.take-key::before { background: #ff7045 }
+.shot-key::before, .take-key::before { content: ''; width: 14px; display: inline-block; border-top: 2px solid #f2f0e4 }
+.take-key::before { border-top: 2px dashed #ff7045 }
 .rate { margin-left: auto; color: var(--mint); white-space: nowrap }
 .scope-view { position: relative; flex: 1; min-height: 95px }
 .scope-view svg { position: absolute; inset: 0; height: 100%; width: 100% }
@@ -171,7 +172,7 @@ body:has(.studio) { background: #141614 }
 .lanes svg { width: 100%; height: 100%; display: block }
 .lanes path { fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round }
 .ref-trace { stroke: #e5e6df }
-.take-trace { stroke: #ff7045 }
+.take-trace { stroke: #ff7045; stroke-dasharray: 7 4 }
 .sound-wave { stroke: #d8876e; opacity: .92 }
 .empty-lane { position: absolute; left: 14px; top: 80%; transform: translateY(-50%); font-size: .75rem; color: #a3aa9e }
 .playhead { position: absolute; inset: 0 auto 0 0; width: 2px; transform: translateX(-.7px); background: var(--mint); box-shadow: 0 0 8px #88ffcf4d }
@@ -283,15 +284,15 @@ body:has(.studio) { background: #141614 }
   .take-list { gap: 9px; align-items: flex-start }
   .take-list h2 { padding-top: 8px; min-height: 35px; font-size: .8rem }
   .scope-key { gap: 10px; padding: 9px 10px 0; font-size: 9px; letter-spacing: 0 }
+  .scope-key small { font-size: .69rem }
   .studio-foot { padding-top: 14px; gap: 8px; font-size: .7rem }
 }
 @media(max-width: 568px) {
   .director { display: flex; padding: 12px 14px; gap: 13px }
   .scope { flex: none; min-height: 0 }
-  .scope-view { min-height: 84px }
-  .scope-key { position: absolute; flex-direction: column; align-items: flex-start; gap: 7px }
-  .scope-key .rate { margin-left: 0 }
-  .director .scope:has(.live-hint) .scope-view { min-height: 102px }
+  .scope-view { min-height: 64px }
+  .scope-key { gap: 14px }
+  .director .scope:has(.live-hint) .scope-view { min-height: 88px }
   .live-hint { padding: 0 6px 10px }
   .director .first-run h2 { font-size: 1.05rem }
   .director p { font-size: .8rem }
@@ -319,6 +320,14 @@ body:has(.studio) { background: #141614 }
   .cue-bar input { font-size: .77rem }
   .workbar div { gap: 5px }
   .work-date::before { margin-right: 5px }
+}
+@media (forced-colors: active) {
+  .on-picture, .scope-view, .lanes { forced-color-adjust: none }
+  .scope-view { background: #141714 }
+  .shot-key::before, .take-key::before { border-color: CanvasText }
+  .studio [aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px }
+  .studio [aria-pressed=true]:focus-visible { outline-offset: 3px }
+  .studio :is(.transport, .nudge) input { appearance: auto }
 }
 @media(max-width: 380px) {
   .work-date { display: none }

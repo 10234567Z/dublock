@@ -242,7 +242,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             aria-label="Clear cue"><X /></button>}
         </div>
         <aside className="director panel" aria-label="Performance">
-          <Scope samples={shot.samples} time={time} pictureTime={pictureTime} live={live} take={current} />
+          <Scope samples={shot.samples} time={time} pictureTime={pictureTime} live={live} take={current} paused={!play.playing && !live} />
           {record && live ? <div className="on-air">
             <h2>{record.voice ? <Mic /> : <MicOff />}{record.voice ? 'Recording session' : 'Silent rehearsal'}</h2>
             {record.voice && <div className="level"><i style={{ width: `${Math.min(100, Math.sqrt(live.peak) * 125)}%` }} /></div>}

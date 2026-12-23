@@ -54,7 +54,8 @@ export function Guide({ close }: { close: () => void }) {
       <p>No clip handy? Choose <b>Film a silent shot</b> on the home page. Say a line with the mic off. Review it, then confirm lip tracking.</p>
       <h3><ScanFace /> 02 &nbsp; Follow the lips</h3>
       <p>Type a cue if you know the line. Rehearse silently with the camera or record it with the mic.
-        Match the orange shape to the white one. If you already filmed a second take, import its video with sound.</p>
+        Match your dashed orange outline to the solid white picture outline. If you already filmed a second take, import its video with sound.</p>
+      <p>Pause to compare the measured lip opening in words. Narrow, parted and open describe the gap between the lips relative to eye distance.</p>
       <h3><Mic /> 03 &nbsp; Trust your ears</h3>
       <p>Choose Focus lips to compare both outlines on the picture. Switch between Raw and Adjusted. A positive shift delays the voice. A negative shift plays it earlier.
         Different pacing or a gap in tracking can defeat one shift. Nudge the timing or try another take.</p>

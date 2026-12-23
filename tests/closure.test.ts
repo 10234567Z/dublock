@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { closureTime } from '../src/domain/closure.ts'
+import { closureTime, opening } from '../src/domain/closure.ts'
 import { sampleAt } from '../src/domain/geometry.ts'
 import type { LipSample } from '../src/domain/model.ts'
 
 function sequence(...values: number[]): LipSample[] {
   return values.map((open, i) => ({ t: i * 1000 / 28, open, width: 0.52, contour: [] }))
 }
+
+test('spoken aperture descriptions agree with the visual thresholds and preserve missing data', () => {
+  assert.deepEqual(sequence(0, .025, .026, .064, .065, .2).map(opening),
+    ['narrow', 'narrow', 'parted', 'parted', 'open', 'open'])
+  assert.equal(opening(null), 'unmeasured')
+})
 
 test('closure inspection seeks inside the picture frame with the largest raw difference', () => {
   const picture = sequence(.08, .01, .02, .1, .11, .01, .012, .09)

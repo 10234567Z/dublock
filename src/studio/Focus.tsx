@@ -6,9 +6,10 @@ import type { Shot } from '../media/clip'
 import type { Live } from '../media/capture'
 import { ring } from '../ui/paths'
 
-function Outline({ sample, color, stroke }: { sample: LipSample; color: string; stroke: number }) {
+function Outline({ sample, stroke, dashed }: { sample: LipSample; stroke: number; dashed?: boolean }) {
   const d = ring(sample.contour.slice(0, outerLength), 100) + ring(sample.contour.slice(outerLength), 100)
-  return <path d={d} stroke={color} fill="none" strokeWidth={stroke} vectorEffect="non-scaling-stroke" />
+  return <path d={d} stroke={dashed ? '#ff7045' : '#fffff5'} fill="none" strokeWidth={stroke}
+    strokeDasharray={dashed ? `${stroke * 4.5} ${stroke * 1.8}` : undefined} vectorEffect="non-scaling-stroke" />
 }
 
 function median(values: number[]) {
@@ -49,8 +50,8 @@ export function Focus({ shot, time, pictureTime, live, take, zoom, children }: P
       {children}
       {(zoom || live) && anchor && <svg aria-hidden="true" className="on-picture" viewBox={`0 0 ${width} ${height}`}>
         <g transform={`translate(${anchor.x * width} ${anchor.y * height}) rotate(${anchor.roll * 180 / Math.PI}) scale(${anchor.scale * width / 100})`}>
-          <Outline sample={picture} color="#fffff5" stroke={stroke} />
-          {other && <Outline sample={other} color="#ff7045" stroke={stroke} />}
+          <Outline sample={picture} stroke={stroke} />
+          {other && <Outline sample={other} stroke={stroke} dashed />}
         </g>
       </svg>}
     </div>

@@ -1,6 +1,15 @@
 import { sampleAt } from './geometry.ts'
 import type { LipSample } from './model.ts'
 
+// Distances are fractions of the measured span between the outer eye corners.
+const narrow = 0.025
+const open = 0.065
+
+export function opening(sample?: LipSample | null) {
+  if (!sample) return 'unmeasured'
+  return sample.open <= narrow ? 'narrow' : sample.open >= open ? 'open' : 'parted'
+}
+
 // Find a brief narrowing with a visible opening on both sides. All distances
 // are fractions of the outer eye span. This is a visual cue, not recognition
 // of a consonant, a word, or whether the lips physically touched.
@@ -10,7 +19,7 @@ function opens(picture: readonly LipSample[], i: number, step: -1 | 1) {
     const p = picture[j]
     if (Math.abs(p.t - origin) > 250 || Math.abs(p.t - picture[j - step].t) > 90 ||
         (step === 1 ? p.gapBefore : p.gapAfter)) break
-    if (p.open >= 0.065) return true
+    if (p.open >= open) return true
   }
   return false
 }
@@ -23,9 +32,9 @@ export function closureTime(picture: readonly LipSample[], raw: readonly LipSamp
   let selected: number | undefined
   for (let i = 1; i + 1 < picture.length; i++) {
     const p = picture[i]
-    if (p.open > 0.025 || p.gapBefore || p.gapAfter) continue
+    if (p.open > narrow || p.gapBefore || p.gapAfter) continue
     // Isolated single-frame dips are often detection noise.
-    if (![picture[i - 1], picture[i + 1]].some(s => s.open <= 0.025 && Math.abs(s.t - p.t) <= 75)) continue
+    if (![picture[i - 1], picture[i + 1]].some(s => s.open <= narrow && Math.abs(s.t - p.t) <= 75)) continue
     if (!opens(picture, i, -1) || !opens(picture, i, 1)) continue
     // Seek just inside this frame to avoid rounding down to its predecessor.
     const t = Math.round(p.t + Math.min(10, (picture[i + 1].t - p.t) / 3))
