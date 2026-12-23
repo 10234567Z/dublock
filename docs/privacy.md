@@ -35,6 +35,7 @@ Delete originals, downloaded MP4 or WAV files and any shared or backed-up copies
 Under [Presage’s SDK policy](https://presagetech.com/legal/privacy-policy#b) §§10–11:
 
 - Usage records, telemetry and logs can remain up to 365 days. Security and audit records can remain up to seven years. Backups expire within 90 days.
+- Presage’s [telemetry documentation](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy#storage-and-retention) separately says full device readiness reports and their access logs have **no automatic expiration configured**. Its policies govern deletion. DubLock disables SDK telemetry and does not run the SDK’s device readiness check.
 - Developer account data and Insights stay while the account is active, and authentication and device records while registration is active. Presage states these are deleted within 60 days of developer account closure. Billing, legal and dispute-related exceptions apply.
 - De-identified or aggregated information can remain indefinitely. Contact [Presage support](mailto:support@presagetech.com) for access or deletion. They may need help locating a session from the developer who owns the key.
 
