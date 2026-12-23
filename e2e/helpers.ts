@@ -11,6 +11,7 @@ export async function openExample(page: Page, pace = false, native = false) {
   if (pace) await page.getByRole('button', { name: /A change of pace/ }).click()
   const begin = button(page, 'Open in studio')
   await expect(begin).toBeDisabled()
+  if (native) await expect(button(page, 'SmartSpectra')).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('checkbox').check()
   await begin.click()
   await expect(page.locator('.studio, [role=alert]')).toBeVisible({ timeout: 65000 })
