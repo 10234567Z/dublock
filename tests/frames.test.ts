@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { frameIndex, stepFrame } from '../src/domain/frames.ts'
+import { frameIndex, seekSeconds, stepFrame } from '../src/domain/frames.ts'
 
 test('frame stepping follows variable presentation times, including untracked frames and the ends', () => {
   const starts = [0, 16.7, 33.2, 125, 326.01, 350]
@@ -29,6 +29,15 @@ test('each step hits exactly one picture at common fractional frame rates', () =
     for (let i = starts.length - 2; i >= 0; i--) {
       position = stepFrame(starts, position, -1, end)
       assert.equal(frameIndex(starts, position), i)
+    }
+  }
+})
+
+test('conversion to the browser seek clock cannot round a millisecond boundary down one frame', () => {
+  for (const start of [0, .233, 1.001]) {
+    for (let t = 0; t <= 15000; t++) {
+      const base = Math.round(start * 1e6) + t * 1000
+      assert.equal(Math.trunc(seekSeconds(start, t) * 1e6), base ? base + 2 : 0)
     }
   }
 })

@@ -1,5 +1,6 @@
 import type { LipSample } from '../domain/model.ts'
 import { sizeForTracking } from '../domain/geometry.ts'
+import { seekSeconds } from '../domain/frames.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import type { Shot } from './clip.ts'
 import { audible } from './voice.ts'
@@ -79,7 +80,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     if (document.hidden) throw new Error('Keep this tab visible to start capture.')
     if (!camera.requestVideoFrameCallback) throw new Error('Use current Chrome or Edge to time a camera take.')
     picture.muted = true
-    picture.currentTime = shot.start
+    picture.currentTime = seekSeconds(shot.start, 0)
     // Start on the user gesture and handle failure even while permission is pending.
     const resume = audio?.resume().catch(interrupted)
     stream = await getDevices(purpose, signal)

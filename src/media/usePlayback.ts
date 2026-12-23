@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activeShift, type Take } from '../domain/take.ts'
+import { seekSeconds } from '../domain/frames.ts'
 import type { Shot } from './clip.ts'
 import { shiftPcm } from './export.ts'
 import { useLocalVideo } from './useLocalVideo.ts'
@@ -92,7 +93,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   const seek = useCallback((ms: number) => {
     pause()
     const t = Math.max(0, Math.min(ms, shot.duration))
-    if (video.current) video.current.currentTime = t / 1000 + shot.start
+    if (video.current) video.current.currentTime = seekSeconds(shot.start, t)
     setTime(t)
   }, [pause, shot])
   const play = useCallback(async (from?: number) => {

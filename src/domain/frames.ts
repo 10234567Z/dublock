@@ -21,3 +21,11 @@ export function stepFrame(starts: readonly number[], time: number, direction: -1
   const next = starts[target + 1] ?? duration
   return Math.min(Math.ceil(start), (start + next) / 2, duration)
 }
+
+/** Chromium can display the previous frame when seeking to 1.001 s at
+ * 30000/1001 fps, even when currentTime reads 1.001. Land two microseconds
+ * inside the frame after truncation. Never change the edit or export clock. */
+export function seekSeconds(startSeconds: number, timeMs: number) {
+  const us = Math.round(startSeconds * 1e6 + timeMs * 1000)
+  return us ? (us + 2.5) / 1e6 : 0
+}
