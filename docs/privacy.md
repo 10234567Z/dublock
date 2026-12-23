@@ -8,6 +8,8 @@ Choose the tracker before opening a shot. It also processes your takes. Explain 
 
 Files and examples need no camera or microphone. Live tracking starts after confirmation and includes setup and countdown. Silent rehearsal uses only the camera. A voiced take also uses the microphone to check levels and record the line. Cancel capture or hide the tab to stop. You can revoke permissions in your browser’s site settings.
 
+Render the intended section of a non-destructively edited clip before importing it. An MP4 or MOV can keep media outside the section its player shows. DubLock checks the selected picture track’s edit list before copying frames. For a filmed replacement, it also limits decoded audio to the playback interval and rejects unsupported edits. These checks cannot remove private material visible or audible within that interval. Review every export before sharing.
+
 ## Where data goes
 
 **MediaPipe (hosted or local).** The browser runs the face model and measures lip motion. DubLock does not upload your media, cues or tracking results. The public site loads files such as the model and examples from GitHub Pages. [GitHub logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.

@@ -1,8 +1,8 @@
-import type { InputVideoTrack } from 'mediabunny'
+import type { InputAudioTrack, InputVideoTrack } from 'mediabunny'
 
 export class PresentationError extends Error {
-  constructor() {
-    super('This video may contain hidden frames or unsupported edits. Re-encode just the visible section as a new MP4, then import it.')
+  constructor(message = 'This video may contain hidden frames or unsupported edits. Re-encode just the visible section as a new MP4, then import it.') {
+    super(message)
   }
 }
 
@@ -17,7 +17,11 @@ function unique(boxes: Box[], name: string) {
 
 // Mediabunny applies the first edit's offset but doesn't expose its duration
 // or later edits. Read only box prefixes along moov/trak/{mdia,edts}.
-async function videoEdit(file: Blob, video: InputVideoTrack, signal?: AbortSignal) {
+async function trackEdit(file: Blob, selected: InputVideoTrack | InputAudioTrack, signal?: AbortSignal) {
+  const { WEBM } = await import('mediabunny')
+  if (await selected.input.getFormat() === WEBM) return
+  const audio = selected.isAudioTrack()
+  const handlerType = audio ? 0x736f756e : 0x76696465 // soun / vide
   let budget = 256
   async function children(parent: Range, stopAtMovie = false) {
     const boxes: Box[] = []
@@ -50,11 +54,13 @@ async function videoEdit(file: Blob, video: InputVideoTrack, signal?: AbortSigna
     if (!media) throw new PresentationError()
     const handler = unique(await children(media), 'hdlr')?.data
     if (!handler || handler.byteLength < 12) throw new PresentationError()
-    if (handler.getUint32(8) === 0x76696465) tracks.push(parts) // vide
+    if (handler.getUint32(8) === handlerType) tracks.push(parts)
   }
-  // Match by video ordinal, not track ID: audio may precede the picture.
-  if (tracks.length !== (await video.input.getVideoTracks()).length) throw new PresentationError()
-  const edits = unique(tracks[video.number - 1], 'edts')
+  // Mediabunny numbers tracks separately for each handler type.
+  const candidates = await (audio ? selected.input.getAudioTracks() : selected.input.getVideoTracks())
+  const parts = tracks[selected.number - 1]
+  if (!parts || tracks.length !== candidates.length) throw new PresentationError()
+  const edits = unique(parts, 'edts')
   if (!edits) return
   const list = unique(await children(edits), 'elst')
   if (!list) return
@@ -78,24 +84,34 @@ async function videoEdit(file: Blob, video: InputVideoTrack, signal?: AbortSigna
       || data.getUint32(pos + stride - 4) !== 0x10000) throw new PresentationError()
     if (i === count - 1) {
       if (time < 0 || !duration) throw new PresentationError()
-      return { delay: delay / scale, duration: duration / scale, scale }
+      // The demuxer has already subtracted media_time (including codec
+      // pre-roll) and added any empty leading edit rounded to track ticks.
+      const rate = await selected.getTimeResolution()
+      const ticks = Math.round(delay / scale * rate)
+      if (!(rate > 0) || !Number.isSafeInteger(ticks)) throw new PresentationError()
+      const start = ticks / rate
+      return { start, end: start + duration / scale, scale, rate }
     }
     if (time !== -1) throw new PresentationError()
     delay = duration
   }
 }
 
+export async function audioPresentation(file: Blob, audio: InputAudioTrack, signal?: AbortSignal): Promise<Range | undefined> {
+  try {
+    return await trackEdit(file, audio, signal)
+  } catch (error) {
+    if (!(error instanceof PresentationError)) throw error
+    throw new PresentationError('This take has unsupported audio edits. Re-encode just the section you want to keep as a new MP4.')
+  }
+}
+
 export async function checkPresentation(file: Blob, video: InputVideoTrack, signal?: AbortSignal) {
-  const { WEBM, EncodedPacketSink } = await import('mediabunny')
-  if (await video.input.getFormat() === WEBM) return
-  const edit = await videoEdit(file, video, signal)
+  const edit = await trackEdit(file, video, signal)
   if (!edit) return
 
-  // The demuxer has already subtracted media_time (including B-frame
-  // compensation) and added any empty leading edit rounded to track ticks.
-  const rate = await video.getTimeResolution()
-  const start = Math.round(edit.delay * rate) / rate
-  const end = start + edit.duration
+  const { EncodedPacketSink } = await import('mediabunny')
+  const { rate, start, end } = edit
   const sink = new EncodedPacketSink(video)
   const before = await sink.getPacket(start - 1 / rate, { metadataOnly: true })
   const last = await sink.getPacket(Infinity, { metadataOnly: true })

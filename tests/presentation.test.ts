@@ -1,31 +1,36 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { BlobSource, Input, MP4 } from 'mediabunny'
+import { AudioBufferSink, BlobSource, Input, MP4 } from 'mediabunny'
 import { muxTake } from '../src/media/export.ts'
 import { checkPresentation, PresentationError } from '../src/media/presentation.ts'
+import { readVoice } from '../src/media/voice.ts'
 
 // The published shot has one chunk, 28 fps, a 28 kHz track clock and a
 // two-frame composition offset. Keep every sample in place relative to mdat.
-function edited(entries: [durationMs: number, mediaTime: number, rate?: number][], wide = false) {
-  const bytes = readFileSync('public/examples/line/shot.mp4')
-  const list = bytes.indexOf('elst')
-  const chunk = bytes.indexOf('stco')
+function edited(entries: [durationMs: number, mediaTime: number, rate?: number][], wide = false, audio = false) {
+  const bytes = readFileSync(`public/examples/line/${audio ? 'take' : 'shot'}.mp4`)
+  const track = audio ? bytes.lastIndexOf('trak') : bytes.indexOf('trak')
+  const list = bytes.indexOf('elst', track)
   assert.equal(bytes.readUInt32BE(list - 4), 28)
-  assert.equal(bytes.readUInt32BE(chunk + 8), 1)
   const stride = wide ? 20 : 12
   const data = Buffer.alloc(entries.length * stride)
   const growth = data.length - 12
   for (const type of ['moov', 'trak', 'edts', 'elst']) {
-    const offset = bytes.indexOf(type) - 4
+    const offset = bytes.indexOf(type, type === 'moov' ? 0 : track) - 4
     bytes.writeUInt32BE(bytes.readUInt32BE(offset) + growth, offset)
   }
-  bytes.writeUInt32BE(bytes.readUInt32BE(chunk + 12) + growth, chunk + 12)
+  for (let chunk = bytes.indexOf('stco'); chunk >= 0; chunk = bytes.indexOf('stco', chunk + 4)) {
+    for (let i = 0; i < bytes.readUInt32BE(chunk + 8); i++) {
+      const pos = chunk + 12 + 4 * i
+      bytes.writeUInt32BE(bytes.readUInt32BE(pos) + growth, pos)
+    }
+  }
   bytes[list + 4] = Number(wide)
   bytes.writeUInt32BE(entries.length, list + 8)
   const total = entries.reduce((sum, [duration]) => sum + duration, 0)
-  bytes.writeUInt32BE(total, bytes.indexOf('mvhd') + 20)
-  bytes.writeUInt32BE(total, bytes.indexOf('tkhd') + 24)
+  if (!audio) bytes.writeUInt32BE(total, bytes.indexOf('mvhd') + 20)
+  bytes.writeUInt32BE(total, bytes.indexOf('tkhd', track) + 24)
   entries.forEach(([duration, time, rate = 1], index) => {
     const offset = index * stride
     if (wide) {
@@ -39,6 +44,43 @@ function edited(entries: [durationMs: number, mediaTime: number, rate?: number][
   })
   return new Blob([bytes.subarray(0, list + 12), data, bytes.subarray(list + 24)])
 }
+
+test('keep AAC priming and hidden tail out of PCM even when buffers straddle both edits', async t => {
+  const file = edited([[200, -1], [900, 1024]], true, true)
+  const input = new Input({ source: new BlobSource(file), formats: [MP4] })
+  try {
+    const audio = await input.getPrimaryAudioTrack()
+    assert.ok(audio)
+    assert.ok(await audio.computeDuration() > 2)
+    t.mock.method(audio, 'canDecode', async () => true)
+    // Node has no WebCodecs. Simulate decoded AAC buffers at the actual track timestamps.
+    t.mock.method(AudioBufferSink.prototype, 'buffers', async function* (from: number, to: number) {
+      assert.equal(from, 0.2)
+      assert.equal(to, 1.1)
+      const data = new Float32Array(1024).fill(1)
+      const buffer = { sampleRate: 44100, length: 1024, numberOfChannels: 1, getChannelData: () => data }
+      for (let i = -1024; i < 44100; i += 1024) yield { buffer, timestamp: 0.2 + i / 44100 }
+    })
+    const pcm = await readVoice(file, audio, 0.1, 2, new AbortController().signal)
+    assert.equal(pcm.samples.length, 88200)
+    assert.deepEqual(pcm.samples, new Float32Array(88200).fill(1, 4410, 44100))
+  } finally {
+    input.dispose()
+  }
+})
+
+test('unsupported audio edits block replacement only; the video is still usable as a reference', async () => {
+  const file = edited([[900, 1024], [400, 70000]], false, true)
+  await inspect(file)
+  const input = new Input({ source: new BlobSource(file), formats: [MP4] })
+  try {
+    const audio = await input.getPrimaryAudioTrack()
+    assert.ok(audio)
+    await assert.rejects(readVoice(file, audio, 0, 2, new AbortController().signal), PresentationError)
+  } finally {
+    input.dispose()
+  }
+})
 
 async function inspect(file: Blob, expectedEnd?: number) {
   const input = new Input({ source: new BlobSource(file), formats: [MP4] })

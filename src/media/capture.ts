@@ -1,7 +1,8 @@
 import type { LipSample } from '../domain/model.ts'
 import { LipSeries, sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
-import { audible, type Shot } from './clip.ts'
+import type { Shot } from './clip.ts'
+import { audible } from './voice.ts'
 import { prepareMic, waitForMedia } from './mic.ts'
 
 export type Live = {
