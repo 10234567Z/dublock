@@ -26,9 +26,12 @@ function announcement({ live, voice }: CaptureState) {
   switch (live.phase) {
     case 'permission': return 'Waiting for device permission.'
     case 'setup': return 'Starting the camera.'
-    case 'frame': return 'Face the camera.'
+    case 'frame': return live.hint || 'Face the camera.'
     case 'count': return live.count > 0 ? `${live.count}` : 'Get ready.'
-    case 'perform': return !live.current ? 'Tracking lost.' : voice ? 'Recording.' : 'Rehearsing.'
+    case 'perform':
+      if (live.hint) return live.hint
+      if (!live.current && (live.time >= 400 || live.samples.length)) return 'Tracking lost.'
+      return voice ? 'Recording.' : 'Rehearsing.'
     case 'finish': return 'Take finished.'
   }
 }
@@ -177,7 +180,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
           <button onClick={() => show('inspector')} aria-label="Tracking details" title="See tracking details">
             <ScanFace /><b>{sensor}</b><span className="work-date">{shot.samples.length} picture samples</span><ChevronRight />
           </button>}
-        {live ? <button className="cancel-top" onClick={cancel}><Square /> Stop capture</button>
+        {live ? <button className="cancel-top" onClick={cancel} aria-keyshortcuts="Escape" title="Stop capture (Esc)"><Square /> Stop capture</button>
           : <button className="clear-btn" onClick={() => show('leave')}><X /> End session</button>}
       </div>
       <div className="studio-grid">
@@ -218,8 +221,9 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
           {record && live ? <div className="on-air">
             <h2>{record.voice ? <Mic /> : <MicOff />}{record.voice ? 'Recording session' : 'Silent rehearsal'}</h2>
             {record.voice && <div className="level"><i style={{ width: `${Math.min(100, Math.sqrt(live.peak) * 125)}%` }} /></div>}
-            <p>{live.phase === 'perform' ? 'Match the orange line to the picture. Gaps stay unmeasured.' :
-              'Keep your mouth in view. Begin with the picture after the countdown.'}</p>
+            <p>{live.phase === 'finish' ? 'Finishing the comparison…'
+              : live.phase === 'perform' ? 'Match the orange line to the picture. Gaps stay unmeasured.'
+                : 'Keep your mouth in view. Begin with the picture after the countdown.'}</p>
             <button className="btn secondary full" onClick={cancel}>Cancel {record.voice ? 'take' : 'rehearsal'}</button>
           </div> : <>
             {take ? <Review take={take} duration={shot.duration} edit={edit} /> :

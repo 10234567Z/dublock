@@ -50,6 +50,14 @@ test('camera and mic lifecycle with prerecorded device inputs', async ({ baseURL
       await expect(page.locator('.review')).toBeVisible()
       expect(await tracks()).toEqual([])
       expect(await button(page, 'Export').isEnabled()).toBe(voice)
+      await button(page, 'Tracking details').click()
+      const counters = page.locator('.counters').last()
+      await expect(counters).toContainText('During picture playback')
+      await expect(counters).toContainText(/Median frame to result\d+ ms/)
+      const count = Number(await counters.locator('dd').last().textContent())
+      expect(count).toBeGreaterThan(5)
+      expect(count).toBeLessThan(Number(await counters.locator('dd').first().textContent()))
+      await page.keyboard.press('Escape')
     }
     await expect(page.locator('.take-items button')).toHaveCount(2)
     await button(page, 'Rehearse').click()
@@ -60,6 +68,47 @@ test('camera and mic lifecycle with prerecorded device inputs', async ({ baseURL
     await expect(page.locator('.review')).toBeVisible()
     expect(await tracks()).toEqual([])
     await expect(page.locator('.take-items button')).toHaveCount(2)
+  })
+})
+
+test('losing the face resets the countdown; setup readings cannot fill a blank performance', async ({ baseURL }, info) => {
+  await withDevices(baseURL, info, async page => {
+    const start = async (voice = false) => {
+      await button(page, voice ? 'Record take' : 'Rehearse').click()
+      await page.getByRole('checkbox').check()
+      await button(page, voice ? 'Enable camera & mic' : 'Enable camera').click()
+      await expect(page.locator('.count')).toBeVisible()
+      return page.locator('.camera-preview').evaluateHandle(el =>
+        ((el as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0])
+    }
+    // Disabling a live track produces black frames through the browser's
+    // real media pipeline. The detector still runs on every delivered frame.
+    const camera = await start()
+    await camera.evaluate(track => { track.enabled = false })
+    await expect(page.locator('.live-hint')).toContainText('unmeasured')
+    await expect(page.locator('.count')).toHaveCount(0)
+    await camera.evaluate(track => { track.enabled = true })
+    await expect(page.locator('.count')).toHaveText('3')
+    await page.keyboard.press('Escape')
+    await expect(button(page, 'Rehearse')).toBeVisible()
+    expect(await camera.evaluate(track => track.readyState)).toBe('ended')
+    for (const voice of [false, true]) {
+      const track = await start(voice)
+      await track.evaluate(video => document.querySelector('.picture-video')!.addEventListener('playing', () => {
+        video.enabled = false
+      }, { once: true }))
+      await expect(page.locator('.on-air')).toContainText('Match the orange line')
+      if (voice) {
+        await expect(page.locator('.review')).toContainText('Unmeasured')
+        await expect(button(page, 'Export')).toBeEnabled()
+        await expect(page.getByLabel('Manual shift')).toHaveValue('0')
+      } else {
+        await expect(page.getByRole('alert')).toContainText('Too few lip readings')
+        await expect(page.locator('.take-items button')).toHaveCount(0)
+        await button(page, 'Dismiss').click()
+      }
+      expect(await track.evaluate(video => video.readyState)).toBe('ended')
+    }
   })
 })
 

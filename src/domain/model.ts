@@ -21,6 +21,11 @@ export type Sensor = 'presage' | 'mediapipe'
 export interface TrackingLog {
   frames: number
   usable: number
+  camera?: {
+    durationMs: number
+    /** Median time from the browser frame timestamp to a usable result during the performance. */
+    medianDelayMs?: number
+  }
   native?: {
     version: string
     accepted: number

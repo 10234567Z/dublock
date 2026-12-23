@@ -118,12 +118,12 @@ export async function startSession(
       if (us > 0 && us < lastStatusUs) return
       if (us > 0) lastStatusUs = us
       const text = direction(code)
-      if (lastDirection === text) return
-      lastDirection = text
       const blocked = code === Status.kNoFaceFound || code === Status.kMultipleFacesFound
       // Only a known input timestamp can establish a boundary in the edit.
       const t = pending.get(us)
       if (blocked) pending.delete(us)
+      if (lastDirection === text) return
+      lastDirection = text
       onGuidance({ type: 'guidance', message: text, blocked, t })
     })
     sdk.on('frameSentThrough', (sent, us) => {

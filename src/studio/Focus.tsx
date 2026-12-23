@@ -43,7 +43,7 @@ export function Focus({ shot, time, live, take, zoom, children }: Props) {
   const picture = sampleAt(samples, time)
   const anchor = picture?.anchor
   const stroke = zoom ? 2.2 / crop.mag : 1.35
-  const other = live ? live.current : take && sampleAt(take.samples, time - activeShift(take))
+  const other = live ? !live.delayed && live.current : take && sampleAt(take.samples, time - activeShift(take))
   return <div className="viewport" ref={viewport}>
     <div className="framing" style={{ transform: zoom ? crop.transform : undefined }}>
       {children}

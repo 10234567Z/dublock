@@ -1,9 +1,10 @@
 import type { LipSample } from '../domain/model.ts'
-import { LipSeries, sizeForTracking } from '../domain/geometry.ts'
+import { sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import type { Shot } from './clip.ts'
 import { audible } from './voice.ts'
 import { prepareMic, waitForMedia } from './mic.ts'
+import { CameraReadings } from './camera.ts'
 
 export type Live = {
   phase: 'permission' | 'setup' | 'frame' | 'count' | 'perform' | 'finish'
@@ -11,12 +12,16 @@ export type Live = {
   current: LipSample | null
   samples: LipSample[]
   time: number
+  at: number
+  delayed: boolean
+  hint: string
   hz: number
   peak: number
 }
 
 export const initialLive: Live = {
-  phase: 'permission', count: 0, current: null, samples: [], time: 0, hz: 0, peak: 0,
+  phase: 'permission', count: 0, current: null, samples: [], time: 0, at: 0,
+  delayed: false, hint: '', hz: 0, peak: 0,
 }
 
 function safeMediaError(error: unknown, voice: boolean) {
@@ -76,6 +81,9 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     if (document.hidden) job.abort(new Error('Capture stopped because the studio was hidden.'))
   }
   const ended = () => job.abort(new Error('A device disconnected. Check your camera and retry.'))
+  const escape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !event.isComposing) job.abort()
+  }
   const interrupted = () => job.abort(new Error('Microphone recording was interrupted. Retry the take.'))
   const checkAudio = () => {
     if (audio && audio.state !== 'running') interrupted()
@@ -83,14 +91,16 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
   signal.addEventListener('abort', endDevices, { once: true })
   document.addEventListener('visibilitychange', left)
   window.addEventListener('pagehide', ended)
-  const series = new LipSeries()
-  const state: Live = { ...initialLive, samples: series.samples }
+  window.addEventListener('keydown', escape)
+  const readings = new CameraReadings()
+  const state: Live = { ...initialLive, samples: readings.samples }
   const render = (values: Partial<Live>) => {
     Object.assign(state, values)
     if (!signal.aborted) update({ ...state })
   }
   try {
     signal.throwIfAborted()
+    if (document.hidden) throw new Error('Keep this tab visible to start capture.')
     if (!camera.requestVideoFrameCallback) throw new Error('Use current Chrome or Edge to time a camera take.')
     picture.muted = true
     picture.currentTime = shot.start
@@ -108,50 +118,33 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     const canvas = document.createElement('canvas')
     Object.assign(canvas, sizeForTracking(camera.videoWidth, camera.videoHeight))
     const ctx = canvas.getContext('2d', { willReadFrequently: shot.sensor === 'presage' })!
-    let zero = Infinity, last = -Infinity, newest = -Infinity
-    const recent: number[] = []
-    tracker = await openTracker(shot.sensor, job, ({ t, sample }) => {
-      const time = t - zero
-      if (time >= 0 && time <= shot.duration) series.add(time, sample)
-      if (sample) {
-        if (t > newest) {
-          last = t
-          recent.push(t)
-        }
-      }
-      if (t > newest) {
-        newest = t
-        state.current = sample
-      }
-    })
+    tracker = await openTracker(shot.sensor, job,
+      ({ t, sample }) => readings.observe(t, sample, performance.now() - start),
+      guidance => readings.guide(guidance))
     const start = performance.now()
     let previous = -Infinity
     const frame: VideoFrameRequestCallback = (now, meta) => {
       if (signal.aborted) return
       frameId = camera.requestVideoFrameCallback(frame)
-      const stamp = meta.captureTime ?? meta.presentationTime
-      const t = (stamp <= now + 25 && stamp > now - 500 ? stamp : now) - start
+      const stamp = meta.captureTime
+      const t = (stamp !== undefined && stamp <= now + 25 && stamp > now - 500 ? stamp : meta.presentationTime) - start
       if (t - previous < 22) return
       previous = t
-      ctx.drawImage(camera, 0, 0, canvas.width, canvas.height)
+      try {
+        ctx.drawImage(camera, 0, 0, canvas.width, canvas.height)
+      } catch {
+        return ended()
+      }
       void tracker!.frame(canvas, t).catch(error => job.abort(error))
     }
     frameId = camera.requestVideoFrameCallback(frame)
-    const refresh = (phase: Live['phase'], count = 0) => {
-      const elapsed = performance.now() - start
-      while (recent[0] < elapsed - 1000) recent.shift()
-      if (elapsed - last > 220) state.current = null
-      render({ phase, count, hz: recent.length, time: Math.max(0, Math.min(shot.duration, elapsed - zero)) })
-      return elapsed
-    }
     // The count-in waits for a face. Signal loss during performance is kept as a gap.
-    let locked = 0
     for (;;) {
-      const elapsed = refresh(locked ? 'count' : 'frame', locked ? Math.ceil((locked + 3000 - performance.now()) / 1000) : 0)
-      if (!state.current || recent.length < 3) locked = 0
-      else if (!locked) locked = performance.now()
-      if (locked && performance.now() - locked >= 3000) break
-      if (elapsed > 18000) throw new Error('Couldn’t keep a clear view. Move closer, face the light and try again.')
+      const elapsed = performance.now() - start
+      const { ready, ...view } = readings.view(elapsed)
+      if (ready) break
+      render({ ...view, phase: view.count ? 'count' : 'frame' })
+      if (elapsed > 18000) throw new Error(`Couldn’t keep a clear view. ${view.hint || 'Move closer, face the light and try again.'}`)
       await wait(40, signal)
     }
     const input = stream.getAudioTracks()[0]
@@ -160,14 +153,15 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     checkAudio()
     if (audio && (!input || input.muted || input.readyState !== 'live')) interrupted()
     signal.throwIfAborted()
+    readings.arm()
     mic?.arm()
     await waitForMedia(picture.play(), signal, 'Picture playback took too long to start. Retry the take.')
     signal.throwIfAborted()
     const head = (picture.currentTime - shot.start) * 1000
-    zero = performance.now() - start - head
+    readings.sync(performance.now() - start - head, shot.duration)
     mic?.sync(head)
     for (;;) {
-      refresh('perform')
+      render({ ...readings.view(performance.now() - start), phase: 'perform', count: 0 })
       const position = (picture.currentTime - shot.start) * 1000
       const done = state.time >= shot.duration
       // A normal end also pauses the video. Allow for rounding and a late
@@ -180,18 +174,24 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
       if (done) break
       await wait(28, signal)
     }
-    render({ phase: 'finish', time: shot.duration })
+    render({ phase: 'finish', time: shot.duration, current: null, hint: '' })
     const pcm = await mic?.stop(shot.duration)
     endDevices()
     const log = await tracker.finish()
     if (pcm && !audible(pcm)) throw new Error('No audio detected. Check the microphone and record again.')
-    if (!voice && !series.samples.length) throw new Error('No lip movement was tracked during the shot. Rehearse again in view.')
-    return { pcm, samples: series.samples, log }
+    if (!voice && readings.samples.length < 5) {
+      throw new Error('Too few lip readings during the shot. Keep your face in view and try rehearsing again.')
+    }
+    // A performer can still use their recorded voice manually after losing
+    // tracking. The count-in must never turn it into a measured performance.
+    log.camera = readings.summary()
+    return { pcm, samples: readings.samples, log }
   } catch (error) {
     throw signal.aborted ? signal.reason : safeMediaError(error, voice)
   } finally {
     document.removeEventListener('visibilitychange', left)
     window.removeEventListener('pagehide', ended)
+    window.removeEventListener('keydown', escape)
     signal.removeEventListener('abort', endDevices)
     endDevices()
     tracker?.dispose()

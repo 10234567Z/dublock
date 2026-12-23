@@ -42,11 +42,13 @@ npm start
 
 Open **http://127.0.0.1:4173/**. The doctor checks native loading and key presence without authenticating. Restart the server after changing the key. With no key, the browser tracker remains available. `npm run dev` serves the source with the same local bridge.
 
+**Camera and files:** Presage [recommends](https://presagetech.com/docs/smartspectra-sdk/measurement-quality#frame-rate) aiming for 30 fps and staying above roughly 25 fps. The included recordings are 28 fps. Slow or irregular input can terminate a session. DubLock preserves the original timestamps and never duplicates frames to raise the rate.
+
 ### Judge walkthrough
 
 1. Wait for **SmartSpectra key configured** and choose a clip. Confirm **SmartSpectra** in the consent dialog. The tracker stays fixed throughout the session. Failed SDK sessions show an error; switching trackers requires a fresh selection.
 2. Open **Tracking details** from the tracker name in the studio. Check the SDK version, accepted frames, landmark sets, matched timestamps, stable sets, mesh size and usable samples. A configured key alone proves none of these.
-3. Choose **Rehearse**. Give permission for the camera. Keep your face out of view briefly, then face the lens. A stable reading starts the countdown. Mouth the words with the shot. The orange outline and sample rate respond to you. Moving out of frame drops the outline and leaves a tracking gap. Rehearsal has no sound and cannot be exported.
+3. Choose **Rehearse**. Give permission for the camera. Keep your face out of view briefly, then face the lens. Three consecutive usable observations start the countdown. Mouth the words with the shot. The orange outline and sample rate respond to you. Moving out of frame drops the outline and leaves a tracking gap. Press **Esc** to cancel. Rehearsal has no sound and cannot be exported.
 4. Choose **Record take** and explicitly allow both camera and mic. After the count, speak the line. Compare takes, try **Raw** and **Adjusted**, then use the ±10 ms nudges. A positive value delays the sound. Check the ends for trimmed speech.
 5. **Delete take** removes the selection. **End session → Clear session** releases the working edit. Save first. Originals and downloads are separate files.
 
