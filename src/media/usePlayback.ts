@@ -23,19 +23,21 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     source.current?.disconnect()
     source.current = null
   }, [])
-  const pause = useCallback(() => {
-    request.current++
-    running.current = false
-    video.current?.pause()
-    mute()
-    setPlaying(false)
-  }, [mute])
   const position = useCallback(() =>
     Math.min(shot.duration, Math.max(0, ((video.current?.currentTime ?? 0) - shot.start) * 1000)), [shot])
+  const pause = useCallback(() => {
+    request.current++
+    video.current?.pause()
+    if (running.current) setTime(video.current?.ended ? shot.duration : position())
+    running.current = false
+    mute()
+    setPlaying(false)
+  }, [mute, position, shot.duration])
   const sound = useCallback(() => {
     mute()
     const ctx = context.current
-    if (!ctx || !pcm || !running.current || video.current?.paused) return
+    const el = video.current
+    if (!ctx || !pcm || !running.current || !el || el.paused || el.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return
     const { samples, sampleRate } = shiftPcm(pcm, shift, shot.duration)
     const buffer = ctx.createBuffer(1, samples.length, sampleRate)
     buffer.getChannelData(0).set(samples)
@@ -60,10 +62,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     const end = () => { if (el.ended) { setTime(shot.duration); pause() } }
     const handlePause = () => {
       // A queued pause from a previous play can arrive after a fast restart.
-      if (el.paused && running.current) {
-        setTime(el.ended ? shot.duration : position())
-        pause()
-      }
+      if (el.paused && running.current) pause()
     }
     el.addEventListener('ended', end)
     el.addEventListener('pause', handlePause)
@@ -80,15 +79,36 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   useEffect(() => {
     if (!playing) return
     let frame: number
+    let last = position(), changed = performance.now(), retried = false
     const tick = () => {
+      if (!running.current) return
+      const el = video.current!
       const t = position()
       setTime(t)
-      if (t >= shot.duration) pause()
-      else if (running.current) frame = requestAnimationFrame(tick)
+      if (t >= shot.duration) return pause()
+      const now = performance.now()
+      if (t !== last || el.paused) {
+        changed = now
+        last = t
+      } else if (now - changed > (retried ? 2000 : 350)) {
+        // Rapid pause/play can strand a fully buffered local file at
+        // HAVE_CURRENT_DATA. Re-prime the decoder once at the frozen time.
+        // The new 'playing' event restarts the voice at that same position.
+        if (retried) {
+          pause()
+          report('Picture playback stalled. Retry or use an H.264 MP4.')
+          return
+        }
+        mute()
+        el.currentTime = el.currentTime
+        changed = now
+        retried = true
+      }
+      frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, position, pause, shot])
+  }, [playing, position, pause, shot, report, mute])
 
   const seek = useCallback((ms: number) => {
     pause()
@@ -107,7 +127,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     try {
       if (pcm) {
         context.current ??= new AudioContext({ latencyHint: 'interactive' })
-        await context.current.resume()
+        if (context.current.state !== 'running') await context.current.resume()
       }
       if (id === request.current) await el.play()
     } catch {

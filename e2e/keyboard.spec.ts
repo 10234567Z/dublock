@@ -27,6 +27,43 @@ test('canceling analysis returns focus through the consent and progress dialogs'
   await expect(example).toBeFocused()
 })
 
+test('a stalled local preview restarts picture and voice together or stops after one retry', async ({ page }) => {
+  await openExample(page)
+  const picture = page.locator('.picture-video')
+  await page.evaluate(() => {
+    const original = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const video = document.querySelector<HTMLVideoElement>('.picture-video')!
+      video.dataset.audioPosition = String(args[1])
+      return Reflect.apply(original, this, args)
+    }
+  })
+  await button(page, 'Play').click()
+  await expect.poll(() => picture.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(.12)
+  const stopped = await picture.evaluate(el => {
+    const video = el as HTMLVideoElement
+    // Freeze the browser clock until the player seeks to re-prime the decoder.
+    video.playbackRate = 0
+    delete video.dataset.audioPosition
+    video.addEventListener('seeking', () => { video.playbackRate = 1 }, { once: true })
+    return video.currentTime
+  })
+  await expect.poll(() => picture.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(stopped + .15)
+  const offset = Number(await picture.getAttribute('data-audio-position'))
+  expect(offset).toBeGreaterThanOrEqual(stopped - .002)
+  expect(offset).toBeLessThan(stopped + .1)
+  await button(page, 'Pause').click()
+  const time = await picture.evaluate(el => (el as HTMLVideoElement).currentTime)
+  expect(Number(await page.getByLabel('Seek shot').inputValue())).toBe(Math.round(time * 1000))
+
+  // A persistent stall must leave the controls usable and the voice stopped.
+  await picture.evaluate(el => { (el as HTMLVideoElement).playbackRate = 0 })
+  await button(page, 'Play').click()
+  await expect(page.getByRole('alert')).toContainText('Picture playback stalled')
+  await expect(picture).toHaveJSProperty('paused', true)
+  await expect(button(page, 'Play')).toBeVisible()
+})
+
 test('studio keyboard playback respects editing, dialogs and session boundaries', async ({ page }) => {
   await openExample(page)
   const scrub = page.getByLabel('Scrub picture')
