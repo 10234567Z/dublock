@@ -9,6 +9,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   const context = useRef<AudioContext | null>(null)
   const source = useRef<AudioBufferSourceNode | null>(null)
   const running = useRef(false)
+  const request = useRef(0)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [url, setUrl] = useState('')
@@ -21,6 +22,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     source.current = null
   }, [])
   const pause = useCallback(() => {
+    request.current++
     running.current = false
     video.current?.pause()
     mute()
@@ -47,6 +49,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     setUrl(local)
     return () => {
       URL.revokeObjectURL(local)
+      request.current++
       running.current = false
       mute()
       void context.current?.close()
@@ -57,7 +60,8 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     const el = video.current!
     const end = () => { if (el.ended) { setTime(shot.duration); pause() } }
     const handlePause = () => {
-      if (running.current) {
+      // A queued pause from a previous play can arrive after a fast restart.
+      if (el.paused && running.current) {
         setTime(el.ended ? shot.duration : position())
         pause()
       }
@@ -98,6 +102,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
     if (!el) return
     if (from !== undefined) seek(from)
     else if (position() >= shot.duration - 40 || el.currentTime < shot.start) seek(0)
+    const id = ++request.current
     running.current = true
     setPlaying(true)
     try {
@@ -105,9 +110,9 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
         context.current ??= new AudioContext({ latencyHint: 'interactive' })
         await context.current.resume()
       }
-      if (running.current) await el.play()
+      if (id === request.current) await el.play()
     } catch {
-      if (!running.current) return
+      if (id !== request.current) return
       pause()
       report('Playback failed. Check your audio device or try an H.264 MP4.')
     }

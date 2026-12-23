@@ -45,6 +45,18 @@ test('studio keyboard playback respects editing, dialogs and session boundaries'
   await page.keyboard.press('Control+Enter')
   await expect(button(page, 'Pause')).toBeVisible()
   await expect(adjusted).toBeFocused()
+  const transport = page.locator('.round-play')
+  await expect.poll(() => page.locator('.picture-video').evaluate(el => (el as HTMLVideoElement).paused)).toBe(false)
+  // Rapid pause/restart can queue both browser events before the next paint.
+  await transport.evaluate(el => {
+    const control = el as HTMLButtonElement
+    control.click()
+    control.click()
+  })
+  await expect.poll(() => page.locator('.picture-video').evaluate(el => {
+    const v = el as HTMLVideoElement
+    return !v.paused && v.currentTime > .2
+  })).toBe(true)
   await page.keyboard.press('Control+Enter')
   const shift = page.getByLabel('Manual shift')
   const before = Number(await shift.inputValue())
