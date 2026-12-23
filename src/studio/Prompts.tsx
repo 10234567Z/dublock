@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { AudioLines, Camera, Download, Film, Mic, MicOff, Upload } from 'lucide-react'
+import type { Sensor } from '../domain/model'
+import { activeShift, cutWarning, shiftLabel, type Take } from '../domain/take'
+import { TrackerNote } from '../ui/Info'
+import { Dialog } from '../ui/shared'
+
+export type Method = 'file' | 'camera' | 'rehearsal'
+export function Permission({ sensor, method, close, begin }: {
+  sensor: Sensor; method: Method; close: () => void; begin: () => void
+}) {
+  const [ok, setOk] = useState(false)
+  const importing = method === 'file', voice = method === 'camera'
+  return <Dialog title={importing ? 'Import a filmed take' : voice ? 'Record a take' : 'Silent rehearsal'} close={close}>
+    <div className="devices">
+      {importing ? <><Film /> Video with sound</> :
+        <><Camera /> Camera <span>+</span> {voice ? <><Mic /> Microphone</> : <><MicOff /> Mic off</>}</>}
+    </div>
+    <p>{importing
+      ? 'Choose a separate 1.2–15 second recording of the same line. We’ll compare the face to the shot and keep the new audio.'
+      : `Face the camera alone in good light. After the countdown, ${voice ? 'say the line aloud' : 'mouth the line silently'} with the picture. Follow the white outline.`}</p>
+    <TrackerNote sensor={sensor} />
+    <p>{!importing && 'Camera frames are discarded after tracking. Cancel or leave the tab to stop. '}
+      Lip movement{method !== 'rehearsal' ? ' and your new audio' : ''} stay in memory until you delete the take, end the session or close the tab.</p>
+    <label className="agree"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />
+      <span>{importing ? 'I have permission from the adult performer to analyze this video and reuse its audio.'
+        : `I’m 18+ and agree to camera tracking${voice ? ' and microphone recording' : ' for this rehearsal'}.`}</span>
+    </label>
+    <button className="btn primary full" disabled={!ok} onClick={begin}>{importing ? <><Upload /> Choose take</>
+      : voice ? <><Mic /> Enable camera & mic</> : <><Camera /> Enable camera</>}</button>
+  </Dialog>
+}
+
+export function Export({ take, duration, save, close }: {
+  take: Take; duration: number; save: (format: 'wav' | 'mp4') => void; close: () => void
+}) {
+  const shift = activeShift(take)
+  return <Dialog title="Save the take" close={close}>
+    <div className="devices"><AudioLines /> Take {take.id} <span>·</span>
+      {take.adjusted ? `Adjusted ${shiftLabel(shift)}` : 'Raw timing'}</div>
+    <p>MP4 keeps the original picture and replaces its entire soundtrack. WAV saves the new mono sound alone.
+      Both use the timing you’re previewing and end with the shot.</p>
+    {cutWarning(take.pcm, shift, duration) && <p><b>Some sound will be trimmed.</b> Listen to the start and end before saving.</p>}
+    <p>Downloads stay on your device. Delete them separately.</p>
+    <div className="sheet-actions">
+      <button onClick={() => save('mp4')} className="btn primary"><Download /> Save MP4</button>
+      <button onClick={() => save('wav')} className="btn secondary"><Download /> Save WAV</button>
+    </div>
+  </Dialog>
+}
+
+export function Clear({ single, clear, close }: {
+  single?: number; clear: () => void; close: () => void
+}) {
+  return <Dialog title={single ? `Delete take ${single}?` : 'End this session?'} close={close}>
+    <p>{single ? 'This removes the selected take and its timing from memory.'
+      : 'The shot, your cue and every take will be cleared. Save anything you want to keep first.'} Originals and downloads are unaffected.</p>
+    <div className="sheet-actions">
+      <button className="btn secondary" onClick={close}>Cancel</button>
+      <button className="btn primary" onClick={clear}>{single ? 'Delete take' : 'Clear session'}</button>
+    </div>
+  </Dialog>
+}
