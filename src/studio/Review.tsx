@@ -1,9 +1,12 @@
 import { useRef } from 'react'
-import { Check, CircleHelp, Minus, Plus, RotateCcw, Scissors } from 'lucide-react'
-import { activeShift, shiftLabel, timingChoice, timingHint, trimNotice, type Take } from '../domain/take'
+import { Check, CircleHelp, Minus, Plus, RotateCcw, Scissors, Timer } from 'lucide-react'
+import { activeShift, rehearsalHint, shiftLabel, timingChoice, timingHint, trimNotice, type Take } from '../domain/take'
 
-export function verdictLabel(match: Take['match']) {
-  return match.verdict === 'unmeasured' ? 'Unmeasured' : match.verdict === 'review' ? 'Review by ear' : 'Timing match'
+export function verdictLabel({ match, pcm }: Take) {
+  if (match.verdict === 'unmeasured') return 'Unmeasured'
+  if (match.verdict === 'review') return pcm ? 'Review by ear' : 'Review motion'
+  if (pcm) return 'Timing match'
+  return Math.abs(match.shiftMs) <= 60 ? 'In time' : match.shiftMs > 0 ? 'Early' : 'Late'
 }
 
 export function Review({ take, duration, edit }: { take: Take; duration: number; edit: (patch: Partial<Take>) => void }) {
@@ -11,6 +14,7 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
   const offset = activeShift(take)
   const slider = useRef<HTMLInputElement>(null)
   const trim = trimNotice(pcm, offset, duration)
+  const offTime = !pcm && Math.abs(match.shiftMs) > 60
   function move(ms: number) {
     const next = Math.min(800, Math.max(-800, ms))
     if (Math.abs(next) === 800) slider.current?.focus()
@@ -18,14 +22,14 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
   }
   return <section className="review" aria-label="Timing adjustment">
     <div className="verdict-line">
-      <h2 className={match.verdict === 'match' ? 'good' : 'warning'}>
-        {match.verdict === 'match' ? <Check /> : <CircleHelp />}{verdictLabel(match)}
+      <h2 className={match.verdict === 'match' && !offTime ? 'good' : 'warning'}>
+        {match.verdict !== 'match' ? <CircleHelp /> : offTime ? <Timer /> : <Check />}{verdictLabel(take)}
       </h2>
       <span className="mono" title="Share of the shot with both faces tracked in the timing analysis. This does not measure sync accuracy.">
         {Math.round(match.coverage * 100)}% tracking overlap</span>
     </div>
-    <p>{timingHint(match)}</p>
-    <p className="latency">High overlap doesn’t guarantee accurate sync.</p>
+    <p>{pcm ? timingHint(match) : rehearsalHint(match)}</p>
+    <p className="latency">{pcm ? 'High overlap doesn’t guarantee accurate sync.' : 'Silent rehearsal · Timing estimates use the raw movement.'}</p>
     {take.source === 'camera' && <p className="latency">Camera and mic delays vary. Check by ear.</p>}
     <div className="ab-switch" aria-label="Preview timing">
       <button aria-pressed={!adjusted} onClick={() => edit({ adjusted: false })}>Raw</button>

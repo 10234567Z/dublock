@@ -56,6 +56,19 @@ export function timingHint(match: Match) {
   return `Suggested: ${Math.abs(match.shiftMs)} ms ${match.shiftMs > 0 ? 'later' : 'earlier'}.`
 }
 
+/** Describe the next performance in the performer's direction of movement.
+ * A positive edit delays an early performance. Avoid coaching a shift on a
+ * weak match, even if the editor can audition a candidate. */
+export function rehearsalHint(match: Match) {
+  if (match.verdict === 'unmeasured') return match.reason
+  if (match.verdict === 'review') return `${match.reason} Watch the outlines, then try again.`
+  const gap = Math.abs(match.shiftMs)
+  if (!gap) return 'Your lip movements line up with the picture. Try the same rhythm with the mic on.'
+  const early = match.shiftMs > 0
+  const advice = gap <= 60 ? 'Keep this rhythm.' : early ? 'Try coming in a little later.' : 'Try coming in a little earlier.'
+  return `Your lips moved about ${gap} ms ${early ? 'early' : 'late'}. ${advice}`
+}
+
 export function timingChoice(take: Take) {
   if (!take.adjusted) return 'Raw · 0 ms'
   const suggested = take.edit === take.match.shiftMs

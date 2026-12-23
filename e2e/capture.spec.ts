@@ -34,7 +34,13 @@ test('camera and mic lifecycle with prerecorded device inputs', async ({ baseURL
       await expect(page.locator('.review')).toBeVisible()
       expect(await tracks()).toEqual([])
       expect(await button(page, 'Export').isEnabled()).toBe(voice)
+      if (!voice) {
+        await expect(page.locator('.review')).toContainText('Silent rehearsal')
+        await expect(page.locator('.corner')).toContainText('Rehearsal 1')
+        await expect(page.locator('.workspace')).not.toContainText(/by ear|listen/i)
+      }
       await button(page, 'Tracking details').click()
+      if (!voice) await expect(page.getByRole('dialog')).not.toContainText(/by ear|listen/i)
       const counters = page.locator('.counters').last()
       await expect(counters).toContainText('Shot sample rate')
       await expect(counters).toContainText(/Median frame to result\d+ ms/)

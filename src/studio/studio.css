@@ -309,7 +309,7 @@ body:has(.studio) { background: #141614 }
   .take-items button { padding-inline: 9px; gap: 6px }
   .empty-lane { font-size: .66rem; left: 6px }
   .screen { aspect-ratio: 1.52; max-height: 36svh }
-  .corner { top: 9px; left: 9px; padding: 4px 6px; font-size: 9px }
+  .corner { top: 9px; left: 9px; padding: 4px 6px; font-size: 9px; max-width: calc(100% - 137px) }
   .closure { top: 8px; right: 9px; gap: 5px; padding: 5px 7px; font-size: .68rem }
   .closure .mono { display: none }
   .camera-preview { top: 9px; right: 9px; width: 28% }

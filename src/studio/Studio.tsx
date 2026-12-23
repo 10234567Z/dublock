@@ -209,7 +209,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             </Focus>
             {!live && <button className="screen-play" aria-label={play.playing ? 'Pause picture' : 'Play picture'} onClick={play.toggle} />}
             <span className="corner mono">{live ? (record.voice ? 'Record take' : 'Rehearsal')
-              : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}
+              : current ? <>{current.pcm ? 'Take' : 'Rehearsal'} {current.id} · {current.adjusted ? shiftLabel(current.edit) : 'Raw'}</> : 'Silent picture'}
               {zoom && !live && <span className="frame-count"> · Frame {frame + 1}/{shot.frameTimes.length}</span>}</span>
             {closure !== undefined && !play.playing && <button type="button" className="closure"
               title={`Zoom to ${clock(closure)} s, where the picture lips narrow and the raw take is more open. Compare Raw and Adjusted.`}
@@ -286,7 +286,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
           }}>
             {t.pcm ? t.source === 'camera' ? <Mic /> : <FileVideo2 /> : <MicOff />}
             <span>{t.pcm ? 'Take' : 'Rehearsal'} {t.id}</span>
-            <small>{verdictLabel(t.match)}</small>
+            <small>{verdictLabel(t)}</small>
           </button>)}
         </div>
         {take && <button className="icon-btn remove" aria-label={`Delete take ${take.id}`} onClick={() => show('delete')}><Trash2 /></button>}

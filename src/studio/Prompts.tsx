@@ -53,7 +53,7 @@ export function Inspector({ shot, take, close }: { shot: Shot; take?: Take; clos
       Delay runs from camera timestamp to tracking response and excludes mic latency.</p>
       : <p>Missing or unsuitable readings leave gaps. These counts stay in memory for this session.</p>}
     {take && take.match.verdict !== 'unmeasured' && <p>Similarity {take.match.score.toFixed(2)} on a 0–1 scale.
-      This measures correlation between lip movements. Listen to check the timing.</p>}
+      This measures correlation between lip movements. {take.pcm ? 'Listen to check the timing.' : 'Compare the outlines to check the timing.'}</p>}
   </Dialog>
 }
 export function Permission({ sensor, method, close, begin }: {

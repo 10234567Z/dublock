@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activeShift, clock, cue, makeTake, shiftLabel, timingChoice, timingHint, trimNotice } from '../src/domain/take.ts'
+import { activeShift, clock, cue, makeTake, rehearsalHint, shiftLabel, timingChoice, timingHint, trimNotice } from '../src/domain/take.ts'
 import { placement } from '../src/domain/placement.ts'
 import { shiftPcm } from '../src/media/export.ts'
 
@@ -47,9 +47,23 @@ test('ambiguous offsets are withheld, distinct from a suggested zero or manual e
   }))
   const take = makeTake(repeated, 4000, 1, 'file', repeated)
   assert.match(timingHint(take.match), /Several offsets fit.*No shift suggested/)
+  assert.doesNotMatch(rehearsalHint(take.match), /listen|ear|suggested/i)
   assert.equal(timingChoice(take), 'Raw · 0 ms')
   assert.equal(timingChoice({ ...take, adjusted: true, edit: 10 }), 'Manual · +10 ms')
   assert.match(timingHint({ ...take.match, verdict: 'match' }), /Suggested: keep raw timing/)
+})
+
+test('silent coaching distinguishes early and late movement and withholds ambiguous directions', () => {
+  const base = makeTake([], 2000, 1, 'rehearsal', []).match
+  const result = (shiftMs: number) => rehearsalHint({ ...base, shiftMs, verdict: 'match' })
+  assert.match(result(240), /240 ms early.*later/)
+  assert.match(result(-140), /140 ms late.*earlier/)
+  assert.match(result(-40), /40 ms late.*Keep this rhythm/)
+  assert.match(result(0), /same rhythm/)
+  assert.equal(rehearsalHint(base), base.reason)
+  const review = rehearsalHint({ ...base, shiftMs: 100, verdict: 'review', reason: 'The pace changes.' })
+  assert.match(review, /pace changes.*outlines/)
+  assert.doesNotMatch(review, /100|listen|earlier|later/i)
 })
 
 test('format shifts and clock', () => {

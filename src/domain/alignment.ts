@@ -172,10 +172,10 @@ export function align(reference: readonly LipSample[], take: readonly LipSample[
   let reason = ''
   if (drift) reason = 'The pace changes. One shift won’t line up every phrase.'
   else if (best.score < 0.45) reason = 'Lip movements differ. Try matching the rhythm again.'
-  else if (best.ambiguous) reason = 'Several offsets fit. Check the timing by ear.'
+  else if (best.ambiguous) reason = 'Several offsets fit.'
   else if (best.coverage < 0.72) reason = 'Tracking covers only part of the line. Check the gaps.'
   else if (best.score < 0.68 || measured < Math.ceil(count / 2))
-    reason = 'Some lip movements differ. Listen through the line.'
+    reason = 'Some lip movements differ.'
   else if (Math.abs(best.lag) === radius)
     reason = 'The offset reached the search limit. Check the start.'
   if (reason) return { ...result, verdict: 'review', reason }
