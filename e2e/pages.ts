@@ -32,6 +32,14 @@ try {
   })
   page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`) })
   page.on('websocket', () => failures.push('Unexpected WebSocket'))
+  // Fail even if the app handles a rejected device request.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const error = new Error('Unexpected camera or microphone request')
+      window.reportError(error)
+      throw error
+    }
+  })
   const partial = await page.request.get('demo/dublock.mp4', { headers: { Range: 'bytes=0-31' } })
   expect(partial.status()).toBe(206)
   expect((await partial.body()).length).toBe(32)
@@ -44,20 +52,67 @@ try {
   await expect.poll(() => film.evaluate(v => (v as HTMLVideoElement).textTracks[0].cues?.length)).toBe(39)
   await page.locator('.try').click()
   await expect(button(page, 'Open in studio')).toBeDisabled()
-  await page.getByRole('checkbox').check()
+  await page.keyboard.press('Escape')
+
+  const preview = page.locator('.monitor video')
+  await button(page, 'Play both').click()
+  for (const file of ['raw', 'corrected']) {
+    await expect.poll(() => preview.evaluate(node => {
+      const video = node as HTMLVideoElement
+      return video.videoWidth && video.currentTime > 0 && !video.paused && !video.muted && video.currentSrc
+    }), { timeout: 30000 }).toBe(`${url}examples/line/${file}.mp4`)
+  }
+  await expect(button(page, 'Replay both')).toBeVisible({ timeout: 15000 })
+  await expect(preview).toHaveJSProperty('ended', true)
+
+  const consent = page.getByRole('checkbox')
+  const filmShot = button(page, 'Film a silent shot')
+  await filmShot.click()
+  await expect(page.getByRole('dialog')).toContainText('Mic off')
+  await expect(button(page, 'Preview camera')).toBeDisabled()
+  await consent.check()
+  await expect(button(page, 'Preview camera')).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await expect(filmShot).toBeFocused()
+  await button(page, 'Inspect this edit').click()
+  await expect(consent).not.toBeChecked()
+  await expect(button(page, 'Open in studio')).toBeDisabled()
+  await consent.check()
   await button(page, 'Open in studio').click()
   await expect(page.locator('.studio, [role=alert]')).toBeVisible({ timeout: 65000 })
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.locator('.workbar')).toContainText('MediaPipe')
   await expect(page.locator('.review')).toContainText(/2[0246]0 ms earlier/)
-  await page.getByRole('button', { name: /Adjusted/ }).click()
+  const seek = page.getByLabel('Seek shot')
+  const scrub = page.getByLabel('Scrub picture')
+  await seek.fill('1120')
+  await expect(scrub).toHaveValue('1120')
+  await scrub.press('ArrowRight')
+  await expect(seek).not.toHaveValue('1120')
+  await expect(seek).toHaveValue(await scrub.inputValue())
+  await button(page, 'Check closure').click()
+  await expect(button(page, 'Focus lips')).toHaveAttribute('aria-pressed', 'true')
+  const marker = await seek.inputValue()
+  expect(Number(marker)).toBeCloseTo(1367, -2)
+  const comparison = page.getByRole('region', { name: 'Lip comparison' })
+  for (const [mode, opening] of [['Raw', 'open'], ['Adjusted', 'narrow']] as const) {
+    const control = page.getByRole('button', { name: new RegExp(`^${mode}`) })
+    if (mode === 'Adjusted') await control.click()
+    await expect(control).toHaveAttribute('aria-pressed', 'true')
+    await expect(scrub).toHaveValue(marker)
+    await expect(page.locator('.picture-video')).toHaveJSProperty('paused', true)
+    await expect(comparison.locator('small')).toHaveText(['narrow', opening])
+    const description = `Picture lips narrow. Take lips ${opening}.`
+    await expect(comparison.getByRole('img')).toHaveAccessibleName(description)
+    await expect(comparison.locator('[aria-live]')).toHaveText(description)
+  }
   await button(page, 'Export').click()
   const saved = page.waitForEvent('download')
   await button(page, 'Save MP4').click()
   const file = await (await saved).path()
   execFileSync(process.execPath, ['scripts/check-export.mjs', 'public/examples/line/shot.mp4', file], { stdio: 'inherit' })
   expect(failures).toEqual([])
-  console.log(`Verified ${url} · film, captions, consent, tracking and MP4 export`)
+  console.log(`Verified ${url} · film, captions, Play both, separate consent, tracking, seeking, closure and MP4 export`)
 } finally {
   await browser.close()
   if (server.listening) server.close()
