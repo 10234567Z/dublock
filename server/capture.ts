@@ -14,6 +14,12 @@ function fail(message: string) {
 }
 
 async function start() {
+  // A connection can be cancelled while the native library is loading. Keep
+  // the cancellation even if no worker has been assigned a session yet.
+  let cancelled = !process.connected
+  const cancelStartup = () => { cancelled = true }
+  process.once('disconnect', cancelStartup)
+  process.once('message', cancelStartup)
   const session = await openPresage(process.env.PRESAGE_API_KEY ?? '', ({ t, points, stable, reset }) => {
     const sample = stable && !reset ? lips(points, width, height, t) : null
     send({ type: 'reading', t, sample })
@@ -31,6 +37,9 @@ async function start() {
     send({ type: 'closed' })
     if (process.connected) process.disconnect()
   }
+  process.off('disconnect', cancelStartup)
+  process.off('message', cancelStartup)
+  if (cancelled || !process.connected) return stop()
   process.once('disconnect', () => void stop())
   process.on('message', (data: Uint8Array | 'stop' | 'finish') => {
     if (stopped) return

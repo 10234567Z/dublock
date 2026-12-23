@@ -34,7 +34,9 @@ export function attachBridge(server: Server, port: number, key: string) {
       let stopping = false
       let pending = 0
       let ready = false
-      const expiry = setTimeout(() => stop('Camera session timed out. Start a fresh take.'), 60000)
+      // Loading and authentication have a separate budget. A slow start
+      // must not consume the count-in, face acquisition or recording time.
+      let expiry = setTimeout(() => stop('SmartSpectra took too long to start. Please retry.'), 30000)
       let deadline: NodeJS.Timeout | undefined
       function stop(message?: string, drain = false) {
         if (stopping) return
@@ -52,7 +54,12 @@ export function attachBridge(server: Server, port: number, key: string) {
         child.send(data)
       })
       child.on('message', (event: Update) => {
-        if (event.type === 'ready') ready = true
+        if (event.type === 'ready') {
+          if (stopping || ready) return
+          ready = true
+          clearTimeout(expiry)
+          expiry = setTimeout(() => stop('Camera session timed out. Start a fresh take.'), 60000)
+        }
         if (event.type === 'accepted' || event.type === 'skipped') pending--
         if (event.type === 'error' && !stopping) return stop(event.message)
         if (event.type !== 'closed') send(event)
