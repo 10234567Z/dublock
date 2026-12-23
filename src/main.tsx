@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import '@fontsource-variable/manrope'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
@@ -9,11 +9,18 @@ import { Studio } from './studio/Studio'
 
 function App() {
   const [session, setSession] = useState<Session>()
+  useEffect(() => {
+    // A history traversal can restore the entire page from the back/forward cache.
+    const clear = () => setSession(undefined)
+    window.addEventListener('pagehide', clear)
+    return () => window.removeEventListener('pagehide', clear)
+  }, [])
   function switchTo(next?: Session) {
     setSession(next)
     window.scrollTo(0, 0)
   }
-  return session ? <Studio session={session} leave={() => switchTo()} /> : <Home start={switchTo} />
+  return session ? <Studio session={session} leave={() => switchTo()}
+    setTakes={takes => setSession(current => current && { ...current, takes })} /> : <Home start={switchTo} />
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

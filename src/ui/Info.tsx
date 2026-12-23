@@ -3,9 +3,11 @@ import { base, repo, Dialog } from './shared'
 import type { Sensor } from '../domain/model'
 
 export function TrackerNote({ sensor }: { sensor: Sensor }) {
-  return sensor === 'presage' ? <p>SmartSpectra processes frames on this computer via a local server.
-    It contacts Presage for authentication and usage. SDK telemetry is off.{' '}
-    <a href="https://api.physiology.presagetech.com/privacypolicy" target="_blank" rel="noreferrer">Presage privacy policy</a></p> :
+  return sensor === 'presage' ? <>
+    <p>SmartSpectra processes frames on this computer. Presage receives account, device and usage data for authentication, model delivery and billing. SDK telemetry is off.</p>
+    <p>Presage describes automatic AI Insights with Anthropic for health measurements. We request only face landmarks, which stay here.{' '}
+      <a href="https://presagetech.com/legal/privacy-policy#b" target="_blank" rel="noreferrer">SDK privacy policy</a></p>
+  </> :
     <p>MediaPipe measures lip motion in this browser. No account or upload is needed.</p>
 }
 
@@ -23,9 +25,8 @@ export function Privacy({ close }: { close: () => void }) {
       <h3><ScanFace /> Tracking and network</h3>
       <p>The hosted studio uses a local MediaPipe model. Static files, including licensed examples, come from the site host,
         which may log ordinary web requests. Your clips and measurements are never sent to the site.</p>
-      <p>The local SmartSpectra option sends frames over loopback to the SDK. We request face landmarks only,
-        disable session and readiness telemetry, and make no Insights requests. Presage authentication and account usage
-        require network access and are subject to its <a href="https://api.physiology.presagetech.com/privacypolicy" target="_blank" rel="noreferrer">privacy policy</a>.
+      <TrackerNote sensor="presage" />
+      <p>We supply no prompts or requests for Insights. Presage’s automatic Insights setting is independent of telemetry.
         The studio does not use third-party analytics.</p>
       <a className="text-link" href={`${repo}/blob/main/docs/privacy.md`} target="_blank" rel="noreferrer">Data flow and deletion <ExternalLink /></a>
     </div>

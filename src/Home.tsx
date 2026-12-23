@@ -12,7 +12,7 @@ import './ui/home.css'
 
 type Example = 'line' | 'pace'
 type Source = File | Example
-export type Session = { shot: Shot; first?: Take; example?: Example }
+export type Session = { shot: Shot; takes: Take[]; example?: Example }
 
 async function exampleFile(id: Example, type: 'shot' | 'take', signal: AbortSignal) {
   const result = await fetch(`${base}examples/${id}/${type}.mp4`, { signal })
@@ -79,7 +79,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
         first = makeTake(shot.samples, shot.duration, 1, 'file', reading.samples, pcm, reading.log)
       }
       job.signal.throwIfAborted()
-      start({ shot, first, example })
+      start({ shot, takes: first ? [first] : [], example })
     })
   }
   return <div className="home" onDragOver={event => {

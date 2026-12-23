@@ -1,0 +1,30 @@
+# DubLock privacy and consent
+
+DubLock compares lip movement to help you time replacement dialogue. Use it only with one consenting adult performer (18+). Agree on recording, face tracking, audio reuse, edits and sharing before you start. Never use it for covert monitoring, identification or medical decisions.
+
+## Before you start
+
+Choose the tracker before opening a shot. It also processes your takes. Explain the selected tracker’s data flow to the performer and get their consent. **Choose MediaPipe to avoid sending any requests to Presage.**
+
+Files and examples need no camera or microphone. Live tracking starts after confirmation and includes setup and countdown. Silent rehearsal uses only the camera. A voiced take also uses the microphone to check levels and record the line. Cancel capture or hide the tab to stop. You can revoke permissions in your browser’s site settings.
+
+## Where data goes
+
+**MediaPipe (hosted or local).** The browser runs the face model and measures lip motion. DubLock does not upload your media, cues or tracking results. The public site loads files such as the model and examples from GitHub Pages. [GitHub logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
+
+**SmartSpectra (local installation only).** When a key is configured, this may be preselected. The browser sends full video frames and timestamps over a loopback connection to a process on the same computer. That process keeps the API key out of the browser and returns lip measurements and tracking statistics. Audio and cue text stay in the browser.
+
+The [SDK configuration](../server/presage/session.ts) requests only `FACE_LANDMARKS` and disables [session and device readiness telemetry](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy). **An authenticated native session has not yet been tested end to end.** The following describes Presage’s published behavior:
+
+- The [SmartSpectra SDK Privacy Policy](https://presagetech.com/legal/privacy-policy#b) says images, video and face landmarks stay on the device. Authentication, model delivery and usage reporting can send credentials, hashed device identifiers, SDK version, IP address, session IDs, times and measurement counts to Presage in the US.
+- DubLock uses no cloud AI for editing, supplies no prompts and makes no on-demand Insights requests. Presage says automatic AI Insights cannot be switched off with telemetry. Its [Insights documentation](https://presagetech.com/docs/smartspectra-sdk/llm-insights) lists pulse, heart-rate variability and breathing measurements, which DubLock does not request. Presage can send those measurements and prompts to Anthropic and store requests and responses. Whether this landmarks-only setup triggers any automatic requests is unverified.
+
+## Retention and deletion
+
+DubLock keeps the working shot, cue, lip measurements, tracking counts, timing and replacement audio in memory (RAM). It ignores the original soundtrack and saves no camera video. **Delete take** drops a take and its measurements from the session. **End session → Clear session**, reload or close the tab to discard the whole session. The browser controls when memory is reclaimed. After a download starts, a temporary local link to the export remains valid for up to 30 seconds to let the browser finish saving it.
+
+Delete originals, downloaded MP4 or WAV files and any shared or backed-up copies separately. Clearing the studio does not erase provider records. Presage’s SDK policy (§§10–11) lists up to 365 days for usage records and up to seven years for security and audit records. It retains Insights while the developer account is active and deletes them within 60 days of closure, subject to exceptions. For deletion requests, contact [Presage support](mailto:support@presagetech.com).
+
+## Examples
+
+The examples use ISSAI SpeakingFaces recordings under CC BY 4.0. See the [credits and edits](../public/examples/credits.txt).

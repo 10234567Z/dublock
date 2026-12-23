@@ -33,17 +33,18 @@ function announcement({ live, voice }: CaptureState) {
   }
 }
 
-export function Studio({ session: { shot, first, example }, leave }: { session: Session; leave: () => void }) {
+type Props = { session: Session; leave: () => void; setTakes: (takes: Take[]) => void }
+
+export function Studio({ session: { shot, takes, example }, leave, setTakes }: Props) {
   const [page, setPage] = useState<Page>()
   const [record, setRecord] = useState<CaptureState>()
-  const [takes, setTakes] = useState<Take[]>(first ? [first] : [])
-  const [selected, setSelected] = useState(first?.id)
+  const [selected, setSelected] = useState<number | undefined>(takes[0]?.id)
   const [cue, setCue] = useState('')
   const [zoom, setZoom] = useState(false)
   const [saved, setSaved] = useState('')
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLVideoElement>(null)
-  const counter = useRef(first?.id ?? 0)
+  const counter = useRef(takes[0]?.id ?? 0)
   const { run, progress, cancel, error, setError } = useJob()
   const take = takes.find(t => t.id === selected)
   const play = usePlayback(shot, take, setError)
@@ -78,11 +79,11 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
 
   function install(next: Take) {
     play.seek(0)
-    setTakes(prev => [...prev, next])
+    setTakes([...takes, next])
     setSelected(next.id)
   }
   function edit(patch: Partial<Take>) {
-    setTakes(prev => prev.map(t => t.id === selected ? { ...t, ...patch } : t))
+    setTakes(takes.map(t => t.id === selected ? { ...t, ...patch } : t))
   }
   function remove() {
     play.seek(0)
