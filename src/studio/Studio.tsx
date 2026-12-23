@@ -42,6 +42,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const [cue, setCue] = useState('')
   const [zoom, setZoom] = useState(false)
   const [saved, setSaved] = useState('')
+  const studio = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLVideoElement>(null)
   const counter = useRef(takes[0]?.id ?? 0)
@@ -52,6 +53,16 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const locked = !!(record || progress || page)
   const sensor = shot.sensor === 'presage' ? 'SmartSpectra' : 'MediaPipe'
   const close = () => setPage(undefined)
+  useEffect(() => {
+    // On entry or when the invoking control disappeared (e.g. the last take).
+    if (!locked && document.activeElement === document.body) studio.current?.focus({ preventScroll: true })
+  }, [locked])
+  function endSession() {
+    leave()
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.querySelector<HTMLButtonElement>('.hero-actions .primary')?.focus()
+    })
+  }
   function show(next: Page) {
     play.pause()
     setError('')
@@ -60,8 +71,17 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   }
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
-      if (locked || e.altKey || e.ctrlKey || e.metaKey ||
-          (e.target instanceof Element && e.target.closest('input,button,summary,textarea,select,a'))) return
+      if (locked || e.defaultPrevented || e.isComposing || e.altKey || e.metaKey || !(e.target instanceof Element)) return
+      if (e.target !== document.body && !studio.current?.contains(e.target)) return
+      if (e.target.closest('dialog,textarea,select,[contenteditable],input:not([type=range]),a,summary')) return
+      if (e.ctrlKey) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          if (!e.repeat) play.toggle()
+        }
+        return
+      }
+      if (e.target.closest('button,input')) return
       if (e.code === 'Space' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         if (e.code === 'Space') play.toggle()
@@ -137,7 +157,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const live = record?.live
   const current = live ? undefined : take
   const atLimit = takes.length >= 8
-  return <div className="studio">
+  return <div className="studio" ref={studio} tabIndex={-1} role="region" aria-label="Dialogue replacement studio">
     <header className="studio-head">
       <button onClick={() => show('leave')} disabled={!!record} className="go-back" aria-label="End session">
         <ChevronLeft /><Brand />
@@ -178,7 +198,8 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             {live ? <button className="stop-btn" onClick={cancel}><Square fill="currentColor" /> Cancel</button> :
               <>
                 <button className="icon-btn" title="Back to start" aria-label="Back to start" onClick={() => play.seek(0)}><SkipBack /></button>
-                <button className="round-play" aria-label={play.playing ? 'Pause' : 'Play'} onClick={play.toggle}>
+                <button className="round-play" aria-label={play.playing ? 'Pause' : 'Play'} onClick={play.toggle}
+                  aria-keyshortcuts="Control+Enter" title="Play / pause (Ctrl+Enter)">
                   {play.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
                 </button>
               </>}
@@ -249,7 +270,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
     {page === 'guide' && <Guide close={close} />}
     {page === 'export' && take && <Export take={take} duration={shot.duration} save={save} close={close} />}
     {page === 'delete' && take && <Clear single={take.id} clear={remove} close={close} />}
-    {page === 'leave' && <Clear clear={leave} close={close} />}
+    {page === 'leave' && <Clear clear={endSession} close={close} />}
     {(page === 'rehearsal' || page === 'camera' || page === 'file') &&
       <Permission method={page} sensor={shot.sensor} close={close} begin={() => start(page)} />}
   </div>

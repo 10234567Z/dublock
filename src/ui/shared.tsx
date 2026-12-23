@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LoaderCircle, X } from 'lucide-react'
 
 export const base = import.meta.env.BASE_URL
@@ -13,7 +13,8 @@ export function Dialog({ title, close, children, className = '' }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  useEffect(() => {
+  // Close while still mounted so the browser can restore the opener's focus.
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     return () => dialog.close()

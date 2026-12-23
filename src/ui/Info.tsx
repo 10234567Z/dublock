@@ -49,7 +49,8 @@ export function Guide({ close }: { close: () => void }) {
       <p>Choose Focus lips to compare both outlines on the picture. Switch between Raw and Adjusted. A positive shift delays the voice. A negative shift plays it earlier.
         Different pacing or a gap in tracking can defeat one shift. Nudge the timing or try another take.</p>
       <p>MP4 keeps the picture and replaces all original sound. WAV saves only your new audio. Save before closing.</p>
-      <div className="key-row"><kbd>Space</kbd> Play / pause <kbd>←</kbd><kbd>→</kbd> Step 40 ms</div>
+      <div className="key-row"><kbd>Ctrl+Enter</kbd> Play / pause on studio buttons and sliders</div>
+      <p>Outside controls, press Space to play or pause, or ← / → to step 40 ms. Escape closes a dialog.</p>
       <a className="text-link" href={`${base}demo/`}>Watch the demo <ExternalLink /></a>
     </div>
   </Dialog>
