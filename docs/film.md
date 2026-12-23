@@ -25,4 +25,6 @@ The film follows a deliberately muted shot. The two readings come from different
 
 3. The included source has 58 H.264 packets and no sound. The included raw and adjusted exports have the same 58 compressed video packets in decode order, with one new AAC track. The SHA-256 of the concatenated picture payloads is `bbddacf17685e276d457e7975bbcd2ca1c777aeba637a478edfdb3e672106b5d`. The MP4 containers themselves differ. The check verifies picture bytes and audio track format; use your ears for sync.
 
+The two home-page previews preserve the exports used for the [v0.1.0 film](https://github.com/10234567Z/dublock/releases/tag/v0.1.0). The [importer now respects the end of an audio edit](../src/media/voice.ts). In a fresh Chromium run with the same inputs this changed 28 quiet PCM samples near the end of the adjusted take, before AAC encoding. The raw audio, −240 ms decision and all picture packets were unchanged. Newly encoded AAC bytes can also vary by encoder.
+
 To prepare the inputs from the pinned [source archives](../public/examples/credits.txt), extract the two `sub_*_ia` directories under a common parent. With FFmpeg available, `node scripts/prepare-examples.mjs /path/to/parent` recreates the four inputs. This overwrites those files. A different FFmpeg build can produce different bytes.
