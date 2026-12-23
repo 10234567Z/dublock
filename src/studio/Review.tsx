@@ -20,6 +20,7 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
         {Math.round(match.coverage * 100)}% overlap</span>
     </div>
     <p>{timingHint(match)}</p>
+    {take.source === 'camera' && <p className="latency">Camera and mic delays vary. Check by ear.</p>}
     <div className="ab-switch" aria-label="Preview timing">
       <button aria-pressed={!adjusted} onClick={() => edit({ adjusted: false })}>Raw</button>
       <button aria-pressed={adjusted} onClick={() => edit({ adjusted: true })}>Adjusted <span>{shiftLabel(take.edit)}</span></button>

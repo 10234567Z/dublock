@@ -27,19 +27,28 @@ export function Home({ start }: { start: (session: Session) => void }) {
   const [allowed, setAllowed] = useState(false)
   const [native, setNative] = useState(false)
   const [sensor, setSensor] = useState<Sensor>('mediapipe')
+  const selecting = useRef(false)
   const [dropping, setDropping] = useState(false)
   const { run, error, setError, progress, cancel } = useJob()
   useEffect(() => {
     let active = true
     void configured().then(ready => {
-      if (active && ready) { setNative(true); setSensor('presage') }
+      if (active && ready) {
+        setNative(true)
+        if (!selecting.current) setSensor('presage')
+      }
     })
     return () => { active = false }
   }, [])
   const choose = (value?: Source) => {
+    selecting.current = !!value
     setSource(value)
     setAllowed(false)
     setError('')
+  }
+  function selectSensor(next: Sensor) {
+    if (sensor !== next) setAllowed(false)
+    setSensor(next)
   }
   function drop(event: DragEvent) {
     event.preventDefault()
@@ -52,7 +61,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
   function open() {
     if (!source || !allowed) return
     const selection = source
-    setSource(undefined)
+    choose()
     void run(async (job, show) => {
       const example = typeof selection === 'string' ? selection : undefined
       const phase = example ? 'Measuring the silent shot · 1/2' : 'Measuring the silent shot'
@@ -114,9 +123,9 @@ export function Home({ start }: { start: (session: Session) => void }) {
         <p>Same speaker, same line, two different days. The first clip has no audio track.
           The second brings the voice. No camera or microphone needed.</p>
         <div className="options">
-          <button aria-pressed={source === 'line'} onClick={() => setSource('line')}>
+          <button aria-pressed={source === 'line'} onClick={() => choose('line')}>
             <b>One short line</b><small>02.07 s · Compare starts</small></button>
-          <button aria-pressed={source === 'pace'} onClick={() => setSource('pace')}>
+          <button aria-pressed={source === 'pace'} onClick={() => choose('pace')}>
             <b>A change of pace</b><small>03.89 s · Compare phrases</small></button>
         </div>
         <ExampleCredit />
@@ -124,8 +133,8 @@ export function Home({ start }: { start: (session: Session) => void }) {
         <button className="icon-btn" aria-label="Remove shot" onClick={() => choose()}><X /></button></div>}
       <h3 className="sensor-heading">Lip tracking</h3>
       {native && <div className="options">
-        <button aria-pressed={sensor === 'presage'} onClick={() => setSensor('presage')}>SmartSpectra</button>
-        <button aria-pressed={sensor === 'mediapipe'} onClick={() => setSensor('mediapipe')}>MediaPipe</button>
+        <button aria-pressed={sensor === 'presage'} onClick={() => selectSensor('presage')}>SmartSpectra</button>
+        <button aria-pressed={sensor === 'mediapipe'} onClick={() => selectSensor('mediapipe')}>MediaPipe</button>
       </div>}
       <TrackerNote sensor={sensor} />
       {!native && <LocalSetup />}

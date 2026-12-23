@@ -118,6 +118,7 @@ body:has(.studio) { background: #141614 }
 .warning { color: #ffbc7a }
 .good { color: var(--mint) }
 .review p { font-size: .81rem; line-height: 1.5; min-height: 3em }
+.review .latency { margin: 0; font-size: .76rem; min-height: 0 }
 .review .ab-switch { margin: 12px 0 7px }
 .review .ab-switch button { height: 32px; font-size: .8rem }
 .review .ab-switch button:first-child { flex: .67 }

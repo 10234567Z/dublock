@@ -22,6 +22,17 @@ import './studio.css'
 type Page = Method | 'guide' | 'privacy' | 'leave' | 'delete' | 'export'
 type CaptureState = { live: Live; voice: boolean }
 
+function announcement({ live, voice }: CaptureState) {
+  switch (live.phase) {
+    case 'permission': return 'Waiting for device permission.'
+    case 'setup': return 'Starting the camera.'
+    case 'frame': return 'Face the camera.'
+    case 'count': return live.count > 0 ? `${live.count}` : 'Get ready.'
+    case 'perform': return !live.current ? 'Tracking lost.' : voice ? 'Recording.' : 'Rehearsing.'
+    case 'finish': return 'Take finished.'
+  }
+}
+
 export function Studio({ session: { shot, first, example }, leave }: { session: Session; leave: () => void }) {
   const [page, setPage] = useState<Page>()
   const [record, setRecord] = useState<CaptureState>()
@@ -139,6 +150,7 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
     </header>
 
     <main className="workspace">
+      <span className="sr-only" aria-live="polite" aria-atomic="true">{record && announcement(record)}</span>
       <div className="workbar">
         <div><ScanFace /><b>{sensor}</b><span className="work-date">{live ? 'Camera session' : `${shot.samples.length} picture samples`}</span></div>
         {live ? <button className="cancel-top" onClick={cancel}><Square /> Stop capture</button>

@@ -15,6 +15,7 @@
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 body, h1, h2, h3, h4, p, figure { margin: 0 }
 button, input, textarea, select { color: inherit; font: inherit }
 button, a, input, select, summary { -webkit-tap-highlight-color: transparent }
