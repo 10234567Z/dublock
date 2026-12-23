@@ -55,9 +55,14 @@ export async function startSession(
     try {
       await sdk.stopAsync()
     } finally {
-      draining = false
-      pending.clear()
-      await sdk.destroy()
+      // stopAsync can resolve with a worker still relaying a callback. Only
+      // destroy joins all native workers and releases the FFI trampolines.
+      try {
+        await sdk.destroy()
+      } finally {
+        draining = false
+        pending.clear()
+      }
     }
   }
 
