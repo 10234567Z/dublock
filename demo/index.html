@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <meta name="description" content="Watch two real performances turn into one dialogue edit. Hear the raw take, try a 240 millisecond shift and check the exported picture.">
+    <meta property="og:title" content="Watch DubLock · Keep the shot. Redo the line.">
+    <meta property="og:description" content="A two-second shot. A missing soundtrack. Can the shape of a mouth put a recording back in time?">
+    <meta property="og:image" content="https://10234567z.github.io/dublock/demo/poster.jpg">
+    <meta property="og:image:alt" content="DubLock: Keep the shot. Redo the line. The silhouette of a speaking mouth in motion.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/dublock/mark.svg" type="image/svg+xml">
+    <title>DubLock · Watch the demo</title>
+    <script type="module" crossorigin src="/dublock/assets/index-CjT5-1ab.js"></script>
+    <link rel="modulepreload" crossorigin href="/dublock/assets/modulepreload-polyfill-BonPLR5H.js">
+    <link rel="stylesheet" crossorigin href="/dublock/assets/index-B40XFIr3.css">
+  </head>
+  <body>
+    <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.2c0-1.36 1.44-2.14 2.6-1.39l12.1 7.8a1.62 1.62 0 0 1 0 2.78l-12.1 7.8C7.44 21.94 6 21.16 6 19.8Z"/></symbol>
+      <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="share" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.2.2l3-3a5 5 0 1 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.2-.2l-3 3a5 5 0 1 0 7.1 7.1l1.7-1.7"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+      <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    </svg>
+    <header>
+      <a class="brand" href="../" aria-label="DubLock home"><img src="/dublock/mark.svg" alt="" width="35" height="35">DubLock</a>
+      <span class="separator"></span><h1>Studio demo</h1>
+      <nav aria-label="Project">
+        <a class="text-link source" href="https://github.com/10234567Z/dublock" target="_blank" rel="noreferrer">
+          <svg aria-hidden="true"><use href="#code"/></svg> GitHub
+        </a>
+        <a class="btn primary" href="../">Open studio <svg aria-hidden="true"><use href="#forward"/></svg></a>
+      </nav>
+    </header>
+    <main>
+      <div class="screening">
+        <section class="projection" aria-label="Watch the walkthrough">
+          <div class="picture">
+            <video id="film" controls playsinline preload="metadata" poster="./poster.jpg" src="./dublock.mp4"
+              width="1920" height="1080" aria-label="DubLock: Keep the shot. Redo the line." aria-describedby="film-note">
+              <track kind="captions" label="English" srclang="en" src="./dublock.en.vtt">
+              <track kind="chapters" label="Chapters" srclang="en" src="./chapters.vtt">
+              <a href="./dublock.mp4">Open the MP4</a>
+            </video>
+            <button type="button" class="start" hidden aria-label="Play demo">
+              <span><svg aria-hidden="true"><use href="#play"/></svg></span>
+            </button>
+          </div>
+          <p id="failure" role="alert" hidden>
+            Playback failed. <button type="button" id="retry">Retry</button>, <a href="./dublock.mp4">open the MP4</a> or read the transcript below.
+          </p>
+          <p id="text-failure" role="alert" hidden>English captions are unavailable. <a href="./dublock.en.srt" download>Download the SRT</a> or read the transcript.</p>
+          <div class="actions">
+            <span><svg aria-hidden="true"><use href="#sound"/></svg> Sound on for the comparison</span>
+            <div>
+              <a href="./dublock.mp4" class="text-link" download="DubLock.mp4" aria-label="Download video (MP4)">
+                <svg aria-hidden="true"><use href="#download"/></svg> MP4
+              </a>
+              <a href="./dublock.en.srt" class="text-link" download aria-label="Download English captions (SRT)">
+                <svg aria-hidden="true"><use href="#download"/></svg> English SRT
+              </a>
+            </div>
+          </div>
+        </section>
+        <nav class="chapters" aria-label="Play a chapter">
+          <div class="rail-top"><h2>Chapters</h2><span class="mono"><span id="position">00:00</span> / 01:34</span></div>
+          <div class="rail">
+            <a href="#picture" data-at="0"><time>00:00</time>The silent shot</a>
+            <a href="#raw" data-at="13.321"><time>00:13</time>A second reading</a>
+            <a href="#freeze" data-at="21.571"><time>00:21</time>Freeze the frame</a>
+            <a href="#edit" data-at="36.214"><time>00:36</time>Move the voice</a>
+            <a href="#pace" data-at="50.893"><time>00:50</time>When the pace changes</a>
+            <a href="#camera" data-at="61.821"><time>01:01</time>Rehearsal setup</a>
+            <a href="#export" data-at="73.250"><time>01:13</time>Check the export</a>
+          </div>
+          <button type="button" class="text-link" id="copy" hidden>
+            <svg aria-hidden="true"><use href="#share"/></svg><span aria-live="polite">Copy chapter link</span>
+          </button>
+          <input type="text" readonly hidden id="copy-field" aria-label="Link to this chapter">
+        </nav>
+      </div>
+      <section class="notes" aria-label="Film notes">
+        <div>
+          <h2>Hear the difference<span>.</span></h2>
+          <p id="film-note">Two readings of the same line, recorded on different days. This film uses MediaPipe to compare them.
+            The <a href="https://github.com/10234567Z/dublock#run-with-smartspectra">local SmartSpectra setup</a>
+            is shown separately. Live camera verification is pending.</p>
+          <a class="text-link try" href="../?example=line">Try this edit <svg aria-hidden="true"><use href="#forward"/></svg></a>
+        </div>
+        <div>
+          <details id="transcript">
+            <summary>Transcript <svg aria-hidden="true"><use href="#expand"/></svg></summary>
+            <div class="words">
+              <p><a href="#picture">00:00</a> Would you throw away this shot… just because the mic was off? Fifty-eight frames. No audio track. So what would you sync a new recording to? I built DubLock around one clue the camera kept. The shape of his mouth.</p>
+              <p><a href="#raw">00:13</a> Here’s the same person saying the same line on a different day. Put that voice under the picture, and… listen. <em>[Performer] Open the damper.</em></p>
+              <p><a href="#freeze">00:21</a> Did you catch it? Let me stop on one frame. These are two real recordings. I’m measuring them right in the browser with MediaPipe. White follows the picture. Orange follows the second take. Look. His lips are together in one… and wide open in the other.</p>
+              <p><a href="#edit">00:36</a> DubLock compares when the lips open, narrow, and close. The new voice comes in late. Let’s bring it forward by two hundred and forty milliseconds. Same frame. See how the outlines come together? Now listen. <em>[Performer] Open the damper.</em></p>
+              <p><a href="#pace">00:50</a> Here’s why I don’t apply that change automatically. On this longer line, the gap changes halfway through. <em>[The four phrase offsets are +40, +180, +100 and −20 ms.]</em> Moving everything together could fix one word and throw off the next. I’d do another take.</p>
+              <p><a href="#camera">01:01</a> I can even rehearse in silence, before I turn on the mic. For the desktop camera mode, I wired in Presage SmartSpectra’s face landmarks. <em>[The SDK configuration requests face landmarks and disables telemetry. A local key is required. Live camera verification is pending.]</em> The idea is to match those two outlines as you speak.</p>
+              <p><a href="#export">01:13</a> Back to our first shot. I’ll keep that adjustment and save the MP4. Here’s the file, outside DubLock. <em>[Performer] Open the damper.</em> I checked all fifty-eight frames. Same picture, down to the last byte. And that’s still his own voice. Open the example and try the edit yourself. <em>[Music fades]</em></p>
+            </div>
+          </details>
+          <details>
+            <summary>Source clips &amp; credits <svg aria-hidden="true"><use href="#expand"/></svg></summary>
+            <div class="words">
+              <p>ISSAI SpeakingFaces research recordings, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+                The clips were trimmed and encoded for this demonstration. The performers have no affiliation with DubLock.
+                <a href="../examples/credits.txt">Authors, sources and edits</a>.</p>
+              <p>Download the <a href="../examples/line/shot.mp4" download="silent-shot.mp4">silent shot</a> and
+                <a href="../examples/line/take.mp4" download="second-reading.mp4">second reading</a>. Compare the
+                <a href="../examples/line/raw.mp4" download>raw</a> and <a href="../examples/line/corrected.mp4" download>adjusted</a> exports.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
