@@ -155,7 +155,7 @@ test('interrupted captures release both devices and allow another take', async (
       }
       return () => audio
     })
-    for (const failure of ['mic', 'pause', 'end', 'stall']) {
+    for (const failure of ['mic', 'pause', 'end', 'stall', 'brief stall']) {
       const tracks = await start()
       await expect(page.locator('.on-air')).toContainText('Match the orange line')
       if (failure === 'mic') await context.evaluate(get => get().suspend())
@@ -163,13 +163,19 @@ test('interrupted captures release both devices and allow another take', async (
         const video = node as HTMLVideoElement
         if (action === 'pause') video.pause()
         if (action === 'end') video.currentTime = video.duration
-        if (action === 'stall') video.playbackRate = 0
+        if (action === 'stall' || action === 'brief stall') video.playbackRate = 0
+        // A transient stall followed by catch-up can look healthy at shot end
+        // even though voice samples during the stall belong to a later frame.
+        if (action === 'brief stall') setTimeout(() => {
+          video.playbackRate = 2
+          setTimeout(() => { video.playbackRate = 1 }, 140)
+        }, 140)
       }, failure)
       await expect(page.getByRole('alert')).toContainText(failure === 'mic' ? /microphone.*interrupted/i : /picture/i,
         { timeout: 1500 })
       await released(tracks)
+      await picture.evaluate(el => { (el as HTMLVideoElement).playbackRate = 1 })
     }
-    await picture.evaluate(el => { (el as HTMLVideoElement).playbackRate = 1 })
 
     // Simulate a worklet that never acknowledges stop.
     await page.evaluate(() => {

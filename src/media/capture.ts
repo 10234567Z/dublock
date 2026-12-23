@@ -1,5 +1,5 @@
 import type { LipSample } from '../domain/model.ts'
-import { sizeForTracking } from '../domain/geometry.ts'
+import { displayToleranceMs, sizeForTracking } from '../domain/geometry.ts'
 import { seekSeconds } from '../domain/frames.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import type { Shot } from './clip.ts'
@@ -145,16 +145,19 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     readings.sync(performance.now() - start - head, shot.duration)
     mic?.sync(head)
     for (;;) {
-      render({ ...readings.view(performance.now() - start), phase: 'perform', count: 0 })
-      const position = (picture.currentTime - shot.start) * 1000
-      const done = state.time >= shot.duration
+      const view = readings.view(performance.now() - start)
+      const position = Math.min(shot.duration, Math.max(0, (picture.currentTime - shot.start) * 1000))
+      const done = view.time >= shot.duration
       // A normal end also pauses the video. Allow for rounding and a late
       // final timer tick, but check both clocks even on that last tick.
-      const early = Math.min(state.time, position) < shot.duration - 50
+      const early = Math.min(view.time, position) < shot.duration - 50
       if (picture.error || picture.seeking || (picture.paused && !picture.ended) ||
-          ((picture.ended || done) && early) || Math.abs(state.time - position) > 180) {
+          ((picture.ended || done) && early) || Math.abs(view.time - position) > displayToleranceMs) {
         throw new Error('Picture playback stalled. Close other tabs and retry this take.')
       }
+      // Keep the cues on the displayed picture. Camera and mic stamps stay
+      // continuous; a stall outside the comparison window invalidates the take.
+      render({ ...view, phase: 'perform', count: 0, time: position, at: view.current ? view.at : position })
       if (done) break
       await wait(28, signal)
     }
