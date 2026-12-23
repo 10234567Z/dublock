@@ -10,9 +10,11 @@
   "scripts": {
     "dev": "tsx server/index.ts --dev",
     "build": "npm run check && vite build",
+    "build:pages": "npm run check && vite build --base=/dublock/",
     "start": "tsx server/index.ts",
     "doctor": "tsx server/doctor.ts",
     "check": "tsc --noEmit",
+    "check:export": "node scripts/check-export.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:ui": "playwright test",
     "test:presage": "playwright test -c playwright.native.ts"
