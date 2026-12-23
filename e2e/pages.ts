@@ -102,6 +102,7 @@ try {
     await expect(scrub).toHaveValue(marker)
     await expect(page.locator('.picture-video')).toHaveJSProperty('paused', true)
     await expect(comparison.locator('small')).toHaveText(['narrow', opening])
+    await expect(page.locator('.cue-reading')).toHaveText([opening, opening])
     const description = `Picture lips narrow. Take lips ${opening}.`
     await expect(comparison.getByRole('img')).toHaveAccessibleName(description)
     await expect(comparison.locator('[aria-live]')).toHaveText(description)
