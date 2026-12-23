@@ -19,6 +19,15 @@ function trace(duration: number, fps: number, delay = (_t: number) => 0): LipSam
 
 const ref = trace(4000, 25)
 
+test('a late filmed take keeps its last phrase after an earlier shift', () => {
+  const longer = trace(4800, 25, () => -660)
+  const result = align(ref, longer, 4000)
+  assert.equal(result.shiftMs, -660)
+  assert.equal(result.verdict, 'match')
+  assert.ok(result.coverage > 0.98)
+  assert.equal(result.windows.at(-1)?.shiftMs, -660)
+})
+
 for (const delay of [-260, 0, 180]) {
   test(`playback delay ${delay} ms across camera rates and mouth sizes`, () => {
     const take = trace(4000, 15, () => delay).map((s, i) => ({

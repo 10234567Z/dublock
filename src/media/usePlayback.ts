@@ -55,8 +55,13 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   }, [shot, mute])
   useEffect(() => {
     const el = video.current!
-    const end = () => { if (running.current) { setTime(shot.duration); pause() } }
-    const handlePause = () => { if (running.current) pause() }
+    const end = () => { if (el.ended) { setTime(shot.duration); pause() } }
+    const handlePause = () => {
+      if (running.current) {
+        setTime(el.ended ? shot.duration : position())
+        pause()
+      }
+    }
     el.addEventListener('ended', end)
     el.addEventListener('pause', handlePause)
     el.addEventListener('playing', sound)
@@ -68,7 +73,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
       el.removeEventListener('playing', sound)
       el.removeEventListener('waiting', mute)
     }
-  }, [mute, pause, shot, sound])
+  }, [mute, pause, position, shot, sound])
   useEffect(() => {
     if (!playing) return
     let frame: number

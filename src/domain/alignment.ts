@@ -129,8 +129,11 @@ export function align(reference: readonly LipSample[], take: readonly LipSample[
   }
   if (!Number.isFinite(durationMs) || durationMs < 1200 || durationMs > 15000) return empty
   const ref = resample(reference, durationMs)
-  const live = resample(take, durationMs)
   const radius = Math.min(40, Math.floor(ref.length / 3))
+  // A later filmed take can extend past the picture. Its tail moves inside
+  // the shot under a negative shift and must participate in that comparison.
+  const extra = take.some(s => s.t > durationMs) ? Math.max(40, radius + 18) * step : 0
+  const live = resample(take, durationMs + extra)
   const best = search(ref, live, 0, ref.length, 0, radius)
   if (!best) {
     const { coverage } = compare(ref, live, 0, ref.length, 0)
