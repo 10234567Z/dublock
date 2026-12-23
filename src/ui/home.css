@@ -1,0 +1,131 @@
+.home { min-height: 100svh; display: flex; flex-direction: column; padding: 0 clamp(26px, 5.5vw, 106px) }
+.home-head, .home-foot, .hero { width: 100%; max-width: 1460px; margin-inline: auto }
+.home-head, .home-head nav, .home-foot, .home-foot div, .home-foot a, .hero-actions, .deck-top,
+.deck-top span, .deck-track, .deck-details, .watch-link, .eyebrow, .native-ready { display: flex; align-items: center }
+.home-head, .home-foot, .deck-top, .deck-details { justify-content: space-between }
+.home-head { height: 94px; border-bottom: 1px solid var(--rule) }
+.home-head nav { gap: clamp(18px, 2.5vw, 44px) }
+.home-head .text-link { font-weight: 660 }
+.watch-link { height: 39px; padding: 0 16px; border-radius: 30px; gap: 8px; font-size: .86rem; letter-spacing: -.015em; font-weight: 720; text-decoration: none; border: 1px solid #c4c5bc }
+.watch-link:hover { background: #eceae2; border-color: #97988e }
+.watch-link svg { width: 17px }
+.hero {
+  flex: 1; display: grid; grid-template-columns: 1fr .95fr; align-items: center;
+  gap: clamp(30px, 4vw, 108px); padding: clamp(58px, 9vh, 130px) 2%;
+}
+.intro { padding-bottom: 16px }
+.eyebrow { gap: 10px; color: #51554e; letter-spacing: .12em; font-size: 11px }
+.eyebrow span { width: 21px; height: 2px; background: var(--accent) }
+.intro h1 {
+  margin: 26px 0 24px -5px; letter-spacing: -.083em; font-size: clamp(56px, 6.17vw, 102px);
+  line-height: 1.05; font-weight: 770;
+}
+.intro h1 em {
+  font: italic 400 1.23em/.98 'Instrument Serif', Georgia, serif; letter-spacing: -.047em; color: #e04a25;
+}
+.intro p { color: #535750; font-size: clamp(16px, 1.3vw, 20px); max-width: 425px; line-height: 1.63; letter-spacing: -.018em }
+.hero-actions { gap: 12px; margin-top: 32px; flex-wrap: wrap }
+.hero-actions .btn { height: 52px; font-size: .96875rem; padding: 0 25px; gap: 11px }
+.format { color: var(--sub); font-size: .8rem; margin: 15px 0 0 1px }
+.format span { margin-inline: 4px }
+.native-ready { margin-top: 16px; font-size: .82rem; gap: 8px; font-weight: 700 }
+.home-foot { min-height: 74px; gap: 16px; border-top: 1px solid var(--rule); font-size: .8125rem; font-weight: 600; color: #62655d }
+.home-foot a, .home-foot div { gap: 8px; text-decoration: none }
+.home-foot div:last-child { gap: 26px }
+.home-foot a:hover, .home-foot button:hover { color: var(--ink) }
+.home-foot svg { width: 15px; height: 15px }
+.drop-here { position: fixed; z-index: 5; inset: 12px; pointer-events: none; display: flex; flex-direction: column; gap: 20px; justify-content: center; align-items: center; color: white; font-size: 1.6rem; font-weight: 720; letter-spacing: -.04em; background: #161913ed; border: 2px dashed #ff9164; border-radius: 24px }
+.drop-here svg { width: 42px; height: 42px; color: var(--accent) }
+.deck-wrap { width: 100%; max-width: 620px; justify-self: end; position: relative }
+.deck {
+  box-shadow: 0 28px 45px -27px #221d1852, 0 4px 10px -5px #151b0f35, inset 0 2px 0 #ffffff18;
+  background: linear-gradient(142deg, #282a26, #181a18 74%); color: #efeee6; padding: 0 21px 21px; border: 1px solid #0b0e09; border-radius: 24px;
+}
+.deck-top { height: 53px; letter-spacing: .115em; font-size: 10.5px; color: #b8bbb1 }
+.deck-top span { gap: 9px }
+.deck-top span:first-child { color: #e7e9e0 }
+.deck-top i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px #ff512e66 }
+.monitor {
+  width: 100%; display: block; position: relative; isolation: isolate; aspect-ratio: 1.72; overflow: hidden; border: 1px solid #ffffff1a; border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 50%, #3d21166b, #10121000 68%),
+              linear-gradient(#ffffff08 1px, transparent 1px) center/30px 30px,
+              linear-gradient(90deg, #ffffff08 1px, transparent 1px) center/30px 30px, #101110;
+}
+.lip-print { width: 100%; height: 100%; position: absolute; inset: 0; transition: transform .55s cubic-bezier(.13,.82,.36,1) }
+.monitor:hover .lip-print { transform: scale(1.035) }
+.monitor video { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; background: #101110 }
+.monitor video.out { opacity: 0 }
+.monitor-label, .example-sub { color: #fff; background: #121411ce; position: absolute; font-size: 10px; left: 24px; top: 23px; padding: 4px 8px; border-radius: 4px }
+.example-sub { inset: auto auto 8% 50%; font-weight: 600; transform: translateX(-50%); font-size: .87rem; white-space: nowrap }
+.focus-marks {
+  --tick: linear-gradient(#fff8, #fff8); position: absolute; inset: 15px;
+  background: var(--tick) left top, var(--tick) right top, var(--tick) left bottom, var(--tick) right bottom,
+              var(--tick) left top, var(--tick) right top, var(--tick) left bottom, var(--tick) right bottom;
+  background-size: 10px 1px, 10px 1px, 10px 1px, 10px 1px, 1px 10px, 1px 10px, 1px 10px, 1px 10px;
+  background-repeat: no-repeat; pointer-events: none;
+}
+.deck-track { gap: 17px; height: 78px }
+.deck-play { flex: none; display: grid; place-items: center; height: 39px; width: 39px; border-radius: 100%; background: var(--paper); color: #1c201b }
+.deck-play:hover { background: #ff8961 }
+.deck-play svg { width: 15px; height: 15px }
+.deck-track .mono { color: #d9d9cf; letter-spacing: 0; font-size: 12px }
+.deck-wave { display: flex; align-items: center; height: 40px; flex: 1; justify-content: space-between; mask-image: linear-gradient(90deg,#0009,#000 12%,#000 88%,#0008) }
+.deck-wave i { flex: none; width: min(.44%, 2px); min-height: 2px; background: #a7aba1; border-radius: 2px }
+.deck-wave .heard { background: var(--accent) }
+.ab-switch { padding: 4px; display: flex; gap: 4px; border-radius: 10px; background: #0e100ecf; box-shadow: inset 0 1px 2px #090b0977 }
+.ab-switch button { flex: 1; height: 36px; border-radius: 7px; color: #adafa7; font-weight: 660; font-size: .86rem; letter-spacing: -.01em }
+.ab-switch button[aria-pressed=true] { color: #fff; background: #363934; box-shadow: inset 0 1px 0 #ffffff17, 0 2px 3px #0002 }
+.ab-switch button:hover { color: #fff }
+.ab-switch span { font: 500 11px var(--mono); margin-left: 4px; color: #ff987b }
+.deck-details { margin: 16px 3px 0; gap: 12px; flex-wrap: wrap }
+.deck-details .text-link { font-size: .8rem; gap: 5px }
+.deck-details .text-link svg { height: 15px; width: 15px }
+@media(max-width: 1100px) {
+  .hero { padding-inline: 0; gap: 25px }
+  .hero-actions .btn { padding: 0 18px; font-size: .91rem }
+  .deck { border-radius: 19px; padding-inline: 16px; padding-bottom: 16px }
+  .deck-track { gap: 13px; height: 65px }
+  .deck-top { height: 43px }
+}
+@media(max-width: 880px) {
+  .home-head { height: 76px }
+  .hero { max-width: 605px; grid-template-columns: 1fr; padding-block: 58px; gap: 40px }
+  .intro { padding-bottom: 0 }
+  .intro h1 { font-size: clamp(55px,10.2vw,84px) }
+  .intro p { max-width: 470px; font-size: 1.08rem }
+  .home-foot { padding-block: 18px; flex-wrap: wrap }
+}
+@media(max-width: 590px) {
+  .home { padding-inline: 5% }
+  .home .brand { gap: 7px; font-size: 1.27rem }
+  .home .brand img { width: 29px; height: 29px }
+  .home-head { height: 67px }
+  .home-head nav { gap: 16px }
+  .home-head .text-link { font-size: .8rem }
+  .home-head .text-link svg, .home-head .text-link:first-child { display: none }
+  .watch-link { font-size: .79rem; height: 34px; padding: 0 12px; gap: 5px }
+  .hero { padding-block: 42px 37px; gap: 33px }
+  .eyebrow { font-size: 10px }
+  .intro h1 { font-size: 12.8vw; margin: 21px 0 18px -2px }
+  .intro p { font-size: .995rem; line-height: 1.55 }
+  .hero-actions { gap: 9px; margin-top: 24px; flex-wrap: nowrap }
+  .hero-actions .btn { flex: 1; margin: 0; font-size: .86rem; height: 47px; padding: 0 9px; gap: 8px }
+  .format { font-size: .735rem; margin-top: 12px }
+  .deck { padding: 0 12px 12px; border-radius: 16px }
+  .deck-top { font-size: 9.5px; height: 38px }
+  .deck-play { width: 34px; height: 34px }
+  .deck-track { height: 56px; gap: 12px }
+  .deck-details { margin-top: 12px; gap: 6px }
+  .deck-details .text-link, .deck-details .credit { font-size: .7rem }
+  .ab-switch button { font-size: .8rem }
+  .ab-switch span { margin-left: 2px; font-size: 10px }
+  .focus-marks { inset: 10px }
+  .monitor-label { left: 17px; top: 17px }
+}
+@media(max-width: 366px) {
+  .hero-actions .btn svg, .watch-link svg { display: none }
+  .home-head nav { gap: 9px }
+  .home-head, .home-foot { font-size: .76rem }
+  .deck-details .text-link, .deck-details .credit { font-size: .65rem }
+  .format { letter-spacing: -.02em; font-size: .685rem }
+}
