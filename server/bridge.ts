@@ -36,34 +36,34 @@ export function attachBridge(server: Server, port: number, key: string) {
       let ready = false
       const expiry = setTimeout(() => stop('Camera session timed out. Start a fresh take.'), 60000)
       let deadline: NodeJS.Timeout | undefined
-      function stop(message?: string) {
+      function stop(message?: string, drain = false) {
         if (stopping) return
         if (message) send({ type: 'error', message })
         stopping = true
-        if (child.connected) child.send('stop')
-        deadline = setTimeout(() => child.kill('SIGKILL'), 3000)
+        if (child.connected) child.send(drain ? 'finish' : 'stop')
+        deadline = setTimeout(() => child.kill('SIGKILL'), drain ? 12000 : 3000)
       }
       ws.once('close', () => stop())
       ws.on('message', (data, binary) => {
         if (stopping) return
-        if (!binary && data.toString() === 'stop') return stop()
+        if (!binary && data.toString() === 'stop') return stop(undefined, true)
         if (!binary || !ready || !child.connected || pending >= 4) return stop('Capture interrupted. Please retry.')
         pending++
         child.send(data)
       })
       child.on('message', (event: Update) => {
         if (event.type === 'ready') ready = true
-        if (event.type === 'accepted') pending--
-        if (event.type === 'error') return stop(event.message)
+        if (event.type === 'accepted' || event.type === 'skipped') pending--
+        if (event.type === 'error' && !stopping) return stop(event.message)
         if (event.type !== 'closed') send(event)
       })
       const crash = 'Could not run SmartSpectra. Check the native SDK installation and retry.'
       child.on('error', () => stop(crash))
-      child.once('close', () => {
+      child.once('close', code => {
         clearTimeout(expiry)
         clearTimeout(deadline)
         inUse = false
-        send(stopping ? { type: 'closed' } : { type: 'error', message: crash })
+        send(stopping && code === 0 ? { type: 'closed' } : { type: 'error', message: crash })
         ws.close()
       })
     })

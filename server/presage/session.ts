@@ -48,40 +48,47 @@ export async function startSession(
   let starting = true
   let failure: string | undefined
   let closing: Promise<void> | undefined
+  let draining = false
+  const stats = { accepted: 0, dropped: 0, landmarks: 0, mapped: 0, stable: 0, points: 0 }
 
   async function release() {
     try {
       await sdk.stopAsync()
     } finally {
+      draining = false
+      pending.clear()
       await sdk.destroy()
     }
   }
 
-  function close() {
-    pending.clear()
+  function close(drain = false) {
+    if (closing) return closing
+    draining = drain
+    if (!drain) pending.clear()
     // Leave the FFI callback before stopping; stop can itself deliver callbacks.
-    return closing ??= Promise.resolve().then(release).catch(() => {
+    return closing = Promise.resolve().then(release).catch(() => {
       throw new Error('Could not release Presage. Restart the capture worker.')
     })
   }
 
   function fail(code: unknown) {
-    if (closing || failure) return
+    if ((closing && !draining) || failure) return
     failure = message(code)
     if (starting) return
-    void close().catch(() => {}) // The original error takes precedence.
+    if (!closing) void close().catch(() => {}) // The original error takes precedence.
     onError(failure)
   }
 
   try {
     sdk.on('error', fail)
     sdk.on('frameSentThrough', (sent, us) => {
-      if (!sent) pending.delete(us)
+      if (!sent && pending.delete(us)) stats.dropped++
     })
     sdk.on('metrics', (buffer, packetUs) => {
-      if (closing || failure) return
+      if ((closing && !draining) || failure) return
       try {
         const sets = decodeMetrics(buffer).face?.landmarks ?? []
+        stats.landmarks += sets.length
         for (const set of sets) {
           // A packet can batch frames. Only a singleton can use packet time
           // when its per-set protobuf int64 timestamp is absent (zero).
@@ -89,9 +96,12 @@ export async function startSession(
           const t = pending.get(us)
           if (t === undefined) continue
           pending.delete(us)
+          stats.mapped++
           const points = (set.value ?? []).map(({ x, y }) => ({ x: x!, y: y! }))
+          stats.points = Math.max(stats.points, points.length)
           if (points.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) continue
           if (!points.length && !set.reset) continue
+          if (set.stable && !set.reset && points.length) stats.stable++
           onSample({ t, points, stable: !!set.stable && points.length > 0, reset: !!set.reset })
         }
       } catch {
@@ -124,6 +134,7 @@ export async function startSession(
     try {
       if (sdk.sendFrame(rgba, width, height, width * 4, PixelFormat.kRGBA, us)) {
         lastUs = us
+        stats.accepted++
         return !closing
       }
     } catch (error) {
@@ -139,5 +150,5 @@ export async function startSession(
     return false
   }
 
-  return { push, close }
+  return { push, close, summary: () => ({ ...stats, version: SmartSpectraSDK.version }) }
 }

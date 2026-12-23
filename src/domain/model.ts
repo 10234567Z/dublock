@@ -14,6 +14,21 @@ export interface LipSample {
 
 export type Sensor = 'presage' | 'mediapipe'
 
+/** In-memory counters for inspecting one pass. No frames, coordinates or identifiers. */
+export interface TrackingLog {
+  frames: number
+  usable: number
+  native?: {
+    version: string
+    accepted: number
+    dropped: number
+    landmarks: number
+    mapped: number
+    stable: number
+    points: number
+  }
+}
+
 export interface Match {
   /** Delay the recorded audio by this many milliseconds. Negative trims its start. */
   shiftMs: number

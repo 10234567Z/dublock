@@ -133,3 +133,20 @@ test('a rejected timestamp gap requires a new capture', async () => {
   assert.deepEqual(errors, ['Camera feed interrupted. Restart capture.'])
   await close()
 })
+
+test('normal finish accepts pending metrics during native drain; cancellation discards them', async () => {
+  for (const drain of [true, false]) {
+    const { sdk, push, close, samples, summary } = await setup()
+    push(rgba, 3, 2, 40)
+    push(rgba, 3, 2, 80)
+    const [a, b] = sdk.frames.map(frame => frame[5])
+    sdk.emit('frameSentThrough', false, a)
+    sdk.stopAsync = async () => sdk.metrics({ landmarks: [{ value, stable: true }] }, b)
+    await close(drain)
+    assert.equal(samples.length, Number(drain))
+    assert.equal(summary().accepted, 2)
+    assert.equal(summary().dropped, 1)
+    assert.equal(summary().stable, Number(drain))
+    assert.equal(summary().mapped, Number(drain))
+  }
+})

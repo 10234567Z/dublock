@@ -19,24 +19,29 @@ async function start() {
     send({ type: 'reading', t, sample })
   }, fail)
   let stopped = false
-  async function stop() {
+  async function stop(drain = false) {
     if (stopped) return
     stopped = true
-    await session.close().catch(() => {})
+    try {
+      await session.close(drain)
+      if (drain) send({ type: 'summary', native: session.summary() })
+    } catch {
+      fail('SmartSpectra could not finish this measurement. Try again.')
+    }
     send({ type: 'closed' })
     if (process.connected) process.disconnect()
   }
   process.once('disconnect', () => void stop())
-  process.on('message', (data: Uint8Array | 'stop') => {
+  process.on('message', (data: Uint8Array | 'stop' | 'finish') => {
     if (stopped) return
-    if (data === 'stop') return void stop()
+    if (data === 'stop' || data === 'finish') return void stop(data === 'finish')
     const frame = unpack(data)
     if (!frame || (width && (frame.width !== width || frame.height !== height))) {
       return fail('Camera dimensions changed. Restart the take.')
     }
     ;({ width, height } = frame)
-    session.push(frame.rgba, width, height, frame.t)
-    send({ type: 'accepted' })
+    const accepted = session.push(frame.rgba, width, height, frame.t)
+    send({ type: accepted ? 'accepted' : 'skipped' })
   })
   send({ type: 'ready' })
 }

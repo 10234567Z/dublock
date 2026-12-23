@@ -1,4 +1,4 @@
-import type { Sensor } from '../domain/model.ts'
+import type { Sensor, TrackingLog } from '../domain/model.ts'
 import { pack, type Reading, type Update } from './wire.ts'
 
 export type Frame = HTMLCanvasElement | OffscreenCanvas
@@ -37,7 +37,8 @@ export async function openTracker(
   const worker = ws ? null : new Worker(new URL('./local.worker.ts', import.meta.url), { type: 'module' })
   const ready = Promise.withResolvers<void>()
   const closed = Promise.withResolvers<void>()
-  let ack: ReturnType<typeof Promise.withResolvers<void>> | undefined
+  let ack: ReturnType<typeof Promise.withResolvers<boolean>> | undefined
+  const log: TrackingLog = { frames: 0, usable: 0 }
   let stopped = false
   let finishing = false
   let timer: number
@@ -56,7 +57,7 @@ export async function openTracker(
     ws?.close()
     // Always settle waiters on cancellation, including during startup.
     ready.resolve()
-    ack?.resolve()
+    ack?.resolve(false)
     closed.resolve()
   }
   signal.addEventListener('abort', dispose, { once: true })
@@ -64,8 +65,12 @@ export async function openTracker(
     if (stopped) return
     switch (event.type) {
       case 'ready': clearTimeout(timer); ready.resolve(); break
-      case 'accepted': clearTimeout(timer); ack?.resolve(); break
-      case 'reading': read(event); break
+      case 'accepted': case 'skipped': clearTimeout(timer); ack?.resolve(event.type === 'accepted'); break
+      case 'reading':
+        if (event.sample) log.usable++
+        read(event)
+        break
+      case 'summary': log.native = event.native; break
       case 'error': job.abort(new Error(event.message)); break
       case 'closed': closed.resolve(); break
     }
@@ -90,7 +95,8 @@ export async function openTracker(
       // No backlog. The live caller can discard a late frame instead of measuring it twice.
       if (stopped || finishing || ack || t <= last) return false
       last = t
-      ack = Promise.withResolvers<void>()
+      ack = Promise.withResolvers<boolean>()
+      log.frames++
       watch(6000)
       try {
         if (ws) {
@@ -101,9 +107,9 @@ export async function openTracker(
           if (stopped) { frame.close(); signal.throwIfAborted(); return false }
           worker!.postMessage({ frame, t }, [frame])
         }
-        await ack.promise
+        const accepted = await ack.promise
         signal.throwIfAborted()
-        return true
+        return accepted
       } finally {
         ack = undefined
       }
@@ -112,15 +118,19 @@ export async function openTracker(
       await ack?.promise
       signal.throwIfAborted()
       if (ws && !stopped) {
-        // The native flow limiter may still be delivering final measurements.
-        await wait(500, signal)
+        // Await the native graph drain rather than estimating inference latency.
         finishing = true
-        watch(5000)
+        watch(14000)
         ws.send('stop')
         await closed.promise
         signal.throwIfAborted()
+        if (!log.native?.accepted) throw new Error('SmartSpectra accepted no frames. Check the SDK and retry.')
+        if (!log.native.landmarks) throw new Error('SmartSpectra returned no landmarks. Check lighting or reopen with MediaPipe.')
+        if (!log.native.mapped) throw new Error('SmartSpectra timestamps did not match the input. Check the SDK version.')
+        if (!log.usable) throw new Error('SmartSpectra found no stable, usable lips. Move closer and look forward.')
       }
       dispose()
+      return log
     },
     dispose,
   }

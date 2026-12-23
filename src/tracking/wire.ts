@@ -1,7 +1,9 @@
-import type { LipSample } from '../domain/model.ts'
+import type { LipSample, TrackingLog } from '../domain/model.ts'
 
 export type Reading = { type: 'reading'; t: number; sample: LipSample | null }
-export type Update = Reading | { type: 'ready' | 'closed' | 'accepted' } | { type: 'error'; message: string }
+export type Update = Reading | { type: 'ready' | 'closed' | 'accepted' | 'skipped' }
+  | { type: 'error'; message: string }
+  | { type: 'summary'; native: NonNullable<TrackingLog['native']> }
 export const header = 12
 export const maxPacket = header + 640 * 640 * 4
 
