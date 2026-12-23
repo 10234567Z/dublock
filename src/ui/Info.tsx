@@ -2,14 +2,20 @@ import { ExternalLink, LockKeyhole, Mic, ScanFace, Video } from 'lucide-react'
 import { base, repo, Dialog } from './shared'
 import type { Sensor } from '../domain/model'
 
+function MetricsNotice() {
+  return <>Google may receive MediaPipe{' '}
+    <a href="https://ai.google.dev/edge/mediapipe/solutions/privacy" target="_blank" rel="noreferrer">usage and performance metrics</a>.</>
+}
+
 export function TrackerNote({ sensor }: { sensor: Sensor }) {
   return sensor === 'presage' ? <>
-    <p>SmartSpectra processes frames on this computer. Presage receives account, device and usage data for authentication, model delivery and billing. SDK telemetry is off.</p>
-    <p>Use steady, well-lit footage. Aim for 30 fps. A sustained rate below about 25 fps can interrupt tracking.</p>
-    <p>Presage describes automatic AI Insights with Anthropic for health measurements. We request only face landmarks, which stay here.{' '}
+    <p>SmartSpectra keeps video and face landmarks on this computer. Presage receives account, device and usage data. SDK telemetry is off. Sessions can use credits.</p>
+    <p>Aim for steady light and 30 fps. A sustained rate below about 25 fps can interrupt tracking.</p>
+    <p>Presage’s automatic AI Insights can send health readings to Anthropic and cannot be disabled.
+      We request only face landmarks. It’s unclear whether this triggers Insights.{' '}
       <a href="https://presagetech.com/legal/privacy-policy#b" target="_blank" rel="noreferrer">SDK privacy policy</a></p>
   </> :
-    <p>MediaPipe measures lip motion in this browser. No account or upload is needed.</p>
+    <p>MediaPipe measures lip motion in this browser. Your media stays here. <MetricsNotice /></p>
 }
 
 export function Privacy({ close }: { close: () => void }) {
@@ -26,11 +32,11 @@ export function Privacy({ close }: { close: () => void }) {
       <p>Delete individual takes or leave the studio to clear the session. Reloading or closing the tab also clears it.
         Downloaded files and your originals stay on disk until you delete them yourself.</p>
       <h3><ScanFace /> Tracking and network</h3>
-      <p>The hosted studio uses a local MediaPipe model. Static files, including licensed examples, come from the site host,
-        which may log ordinary web requests. Your clips and measurements are never sent to the site.</p>
+      <p>The hosted studio uses a local MediaPipe model. <MetricsNotice /> GitHub Pages serves the site and logs IP addresses for security.
+        Your clips and measurements stay on your device.</p>
+      <h3>Optional local SDK</h3>
       <TrackerNote sensor="presage" />
-      <p>We supply no prompts or requests for Insights. Presage’s automatic Insights setting is independent of telemetry.
-        The studio does not use third-party analytics.</p>
+      <p>We submit no prompts or on-demand requests for Insights.</p>
       <a className="text-link" href={`${repo}/blob/main/docs/privacy.md`} target="_blank" rel="noreferrer">Data flow and deletion <ExternalLink /></a>
       <h3>Software</h3>
       <p>MP4 export can use FFmpeg under LGPL 2.1+ to encode AAC when your browser needs it.</p>

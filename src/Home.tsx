@@ -167,9 +167,9 @@ export function Home({ start }: { start: (session: Session) => void }) {
       {filmed && error && <p role="alert" className="shoot-error">{error}</p>}
       <label className="agree"><input type="checkbox" checked={allowed} onChange={e => setAllowed(e.target.checked)} />
         <span>{typeof source === 'string'
-          ? 'I’m 18+ and agree to analyze these licensed examples.'
-          : filmed ? 'I agree to lip tracking and editing for this recording.'
-            : 'I’m 18+ and have the adult performer’s permission to analyze and edit this clip.'}</span></label>
+          ? 'I’m 18+ and agree to analyze these licensed examples with the data use described above.'
+          : filmed ? 'I agree to lip tracking, editing and the data use described above.'
+            : 'I’m 18+ and have the adult performer’s permission for this analysis, edit and data use.'}</span></label>
       <button disabled={!allowed} className="btn primary full" onClick={open}>Open in studio <ArrowRight /></button>
     </Dialog>}
     {progress && <Progress {...progress} cancel={cancel} />}

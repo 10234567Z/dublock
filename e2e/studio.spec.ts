@@ -23,6 +23,8 @@ test('home, consent and privacy fit on a phone; preview is a real seekable movie
   await page.keyboard.press('Escape')
   await button(page, 'Try an example').click()
   await fit(page, 320)
+  await expect(page.getByRole('link', { name: 'usage and performance metrics' }))
+    .toHaveAttribute('href', 'https://ai.google.dev/edge/mediapipe/solutions/privacy')
   await expect(button(page, 'Open in studio')).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)

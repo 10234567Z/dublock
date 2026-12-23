@@ -17,6 +17,8 @@ Render the intended section of a non-destructively edited clip before importing 
 
 **MediaPipe (hosted or local).** The browser runs the face model and measures lip motion. DubLock does not upload your media, cues or tracking results. The public site loads files such as the model and examples from GitHub Pages. [GitHub logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) for security.
 
+Google’s [MediaPipe Tasks notice](https://ai.google.dev/edge/mediapipe/solutions/privacy) says input data stays on-device and the APIs send Google performance and usage metrics for diagnostics and improvement. The studio discloses this before analysis. Our Chromium tests observed no requests to Google with this web build. That observation cannot establish what all browsers and versions send. See [Google’s privacy policy](https://policies.google.com/privacy) for retention and controls. Decline tracking by closing the dialog.
+
 **SmartSpectra (local installation only).** When a key is configured, this may be preselected. The browser sends full video frames and timestamps over a loopback connection to a process on the same computer. That process keeps the API key out of the browser and returns lip measurements and tracking statistics. Audio and cue text stay in the browser.
 
 The [SDK configuration](../server/presage/session.ts) requests only `FACE_LANDMARKS` and disables [session and device readiness telemetry](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy). **An authenticated native session has not yet been tested end to end.** The following describes Presage’s published behavior:
@@ -28,7 +30,13 @@ The [SDK configuration](../server/presage/session.ts) requests only `FACE_LANDMA
 
 DubLock keeps the working shot, cue, lip measurements, tracking counts, timing and replacement audio in memory. It ignores the original soundtrack. **Discard shot** or **Retake** drops the newly filmed picture before analysis. **Delete take** drops a replacement or rehearsal and its measurements. **End session → Clear session**, reload or close the tab to discard the whole session. The browser controls when memory is reclaimed. After a download starts, a temporary local link to the export remains valid for up to 30 seconds to let the browser finish saving it.
 
-Delete originals, downloaded MP4 or WAV files and any shared or backed-up copies separately. Clearing the studio does not erase provider records. Presage’s SDK policy (§§10–11) lists up to 365 days for usage records and up to seven years for security and audit records. It retains Insights while the developer account is active and deletes them within 60 days of closure, subject to exceptions. For deletion requests, contact [Presage support](mailto:support@presagetech.com).
+Delete originals, downloaded MP4 or WAV files and any shared or backed-up copies separately. Clearing the studio does not erase provider records.
+
+Under [Presage’s SDK policy](https://presagetech.com/legal/privacy-policy#b) §§10–11:
+
+- Usage records, telemetry and logs can remain up to 365 days. Security and audit records can remain up to seven years. Backups expire within 90 days.
+- Developer account data and Insights stay while the account is active, and authentication and device records while registration is active. Presage states these are deleted within 60 days of developer account closure. Billing, legal and dispute-related exceptions apply.
+- De-identified or aggregated information can remain indefinitely. Contact [Presage support](mailto:support@presagetech.com) for access or deletion. They may need help locating a session from the developer who owns the key.
 
 ## Examples
 

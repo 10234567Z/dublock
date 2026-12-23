@@ -66,8 +66,8 @@ export function Permission({ sensor, method, close, begin }: {
     <p>{!importing && 'Camera frames are discarded after tracking. Cancel or leave the tab to stop. '}
       Lip movement{method !== 'rehearsal' ? ' and your new audio' : ''} stay in memory until you delete the take, end the session or close the tab.</p>
     <label className="agree"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />
-      <span>{importing ? 'I have permission from the adult performer to analyze this video and reuse its audio.'
-        : `I’m 18+ and agree to camera tracking${voice ? ' and microphone recording' : ' for this rehearsal'}.`}</span>
+      <span>{importing ? 'I have the adult performer’s permission for this analysis, audio reuse and data use.'
+        : `I’m 18+ and agree to ${voice ? 'camera tracking, microphone recording' : 'camera tracking'} and the data use described above.`}</span>
     </label>
     <button className="btn primary full" disabled={!ok} onClick={begin}>{importing ? <><Upload /> Choose take</>
       : voice ? <><Mic /> Enable camera & mic</> : <><Camera /> Enable camera</>}</button>
