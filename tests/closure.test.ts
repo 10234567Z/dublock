@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { closureTime, opening } from '../src/domain/closure.ts'
+import { closureCues, closureTime, opening } from '../src/domain/closure.ts'
 import { sampleAt } from '../src/domain/geometry.ts'
 import type { LipSample } from '../src/domain/model.ts'
 
@@ -22,6 +22,32 @@ test('closure inspection seeks inside the picture frame with the largest raw dif
   assert.equal(sampleAt(picture, t), picture[6])
   assert.equal(sampleAt(take, t), take[6])
   assert.equal(closureTime(picture, picture), undefined)
+})
+
+test('rehearsal has one cue per measured narrowing, independent of the take and edit', () => {
+  const picture = sequence(.11, .01, .01, .024, .1, .01, .012, .09)
+  const marks = closureCues(picture)
+  assert.deepEqual(marks.map(t => sampleAt(picture, t)), [picture[2], picture[5]])
+  assert.deepEqual(marks, [81, 189])
+  assert.equal(closureTime(picture, picture), undefined)
+  // Two raw differences within the same closing movement share a target.
+  assert.equal(closureCues(sequence(.1, .01, .02, .03, .01, .01, .1)).length, 1)
+  // Cutting off a closing movement or losing a measurement must remove it.
+  assert.deepEqual(closureCues(picture.slice(0, 7)), [81])
+  picture[4].gapAfter = true
+  picture[5].gapBefore = true
+  assert.deepEqual(closureCues(picture), [81])
+  picture[0].gapAfter = true
+  assert.deepEqual(closureCues(picture), [])
+})
+
+test('rehearsal omits isolated dips, long closed holds and interrupted observations', () => {
+  assert.deepEqual(closureCues([]), [])
+  assert.deepEqual(closureCues(sequence(.08, .01, .08)), [])
+  assert.deepEqual(closureCues(sequence(.08, ...Array(19).fill(.01), .08)), [])
+  const broken = sequence(.08, .01, .01, .08)
+  broken[3].t += 140
+  assert.deepEqual(closureCues(broken), [])
 })
 
 test('skip a single bad frame, silence, small differences, missing samples and gaps on either side', () => {
