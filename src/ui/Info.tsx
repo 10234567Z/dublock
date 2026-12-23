@@ -29,6 +29,9 @@ export function Privacy({ close }: { close: () => void }) {
       <p>We supply no prompts or requests for Insights. Presage’s automatic Insights setting is independent of telemetry.
         The studio does not use third-party analytics.</p>
       <a className="text-link" href={`${repo}/blob/main/docs/privacy.md`} target="_blank" rel="noreferrer">Data flow and deletion <ExternalLink /></a>
+      <h3>Software</h3>
+      <p>MP4 export can use FFmpeg under LGPL 2.1+ to encode AAC when your browser needs it.</p>
+      <a className="text-link" href={`${base}licenses/NOTICE.txt`} target="_blank" rel="noreferrer">Licenses and source <ExternalLink /></a>
     </div>
   </Dialog>
 }
