@@ -1,6 +1,5 @@
-import { Check, CircleHelp, Minus, Plus, RotateCcw, TriangleAlert } from 'lucide-react'
-import { useMemo } from 'react'
-import { activeShift, cutWarning, shiftLabel, timingHint, type Take } from '../domain/take'
+import { Check, CircleHelp, Minus, Plus, RotateCcw, Scissors } from 'lucide-react'
+import { activeShift, shiftLabel, timingChoice, timingHint, trimNotice, type Take } from '../domain/take'
 
 export function verdictLabel(match: Take['match']) {
   return match.verdict === 'unmeasured' ? 'Unmeasured' : match.verdict === 'review' ? 'Review by ear' : 'Timing match'
@@ -9,17 +8,18 @@ export function verdictLabel(match: Take['match']) {
 export function Review({ take, duration, edit }: { take: Take; duration: number; edit: (patch: Partial<Take>) => void }) {
   const { match, adjusted, pcm } = take
   const offset = activeShift(take)
-  const trim = useMemo(() => cutWarning(pcm, offset, duration), [pcm, offset, duration])
+  const trim = trimNotice(pcm, offset, duration)
   const move = (ms: number) => edit({ edit: Math.min(800, Math.max(-800, ms)), adjusted: true })
   return <section className="review" aria-label="Timing adjustment">
     <div className="verdict-line">
       <h2 className={match.verdict === 'match' ? 'good' : 'warning'}>
         {match.verdict === 'match' ? <Check /> : <CircleHelp />}{verdictLabel(match)}
       </h2>
-      <span className="mono" title="Fraction of the shot with measurements in both performances at the candidate shift">
-        {Math.round(match.coverage * 100)}% overlap</span>
+      <span className="mono" title="Share of the shot with both faces tracked in the timing analysis. This does not measure sync accuracy.">
+        {Math.round(match.coverage * 100)}% tracking overlap</span>
     </div>
     <p>{timingHint(match)}</p>
+    <p className="latency">High overlap doesn’t guarantee accurate sync.</p>
     {take.source === 'camera' && <p className="latency">Camera and mic delays vary. Check by ear.</p>}
     <div className="ab-switch" aria-label="Preview timing">
       <button aria-pressed={!adjusted} onClick={() => edit({ adjusted: false })}>Raw</button>
@@ -37,6 +37,7 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
       <span>Earlier</span><button disabled={take.edit === match.shiftMs} onClick={() => edit({ edit: match.shiftMs, adjusted: true })}>
         <RotateCcw /> Reset {shiftLabel(match.shiftMs)}</button><span>Later</span>
     </div>
-    {trim && <p className="trim-alert"><TriangleAlert /> Sound falls outside the shot. Check both ends.</p>}
+    <p className="active-timing">Active: {timingChoice(take)}</p>
+    {trim && <p className="trim-note"><Scissors /> {trim}</p>}
   </section>
 }

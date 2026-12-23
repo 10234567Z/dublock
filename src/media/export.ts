@@ -1,4 +1,5 @@
 import type { PcmTake } from '../domain/model'
+import { placement } from '../domain/placement.ts'
 import { checkPresentation, PresentationError } from './presentation.ts'
 
 class ExportError extends Error {}
@@ -16,11 +17,8 @@ export function shiftPcm(take: PcmTake, shiftMs: number, durationMs: number): Pc
   if (!Number.isFinite(shiftMs) || !Number.isFinite(durationMs) || durationMs < 0) {
     throw new RangeError('Invalid shift or clip duration.')
   }
-  const samples = new Float32Array(Math.round(durationMs * sampleRate / 1000))
-  const offset = Math.sign(shiftMs) * Math.round(Math.abs(shiftMs) * sampleRate / 1000)
-  const from = Math.max(0, -offset)
-  const to = Math.max(0, offset)
-  const count = Math.min(input.length - from, samples.length - to)
+  const { length, head: from, to, count } = placement(take, shiftMs, durationMs)
+  const samples = new Float32Array(length)
   if (count > 0) {
     samples.set(input.subarray(from, from + count), to)
     // Ramp at the actual joins with silence, including cuts inside the clip.

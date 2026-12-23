@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AudioLines, Camera, Download, Film, Mic, MicOff, Upload } from 'lucide-react'
 import type { Sensor, TrackingLog } from '../domain/model'
 import type { Shot } from '../media/clip'
-import { activeShift, cutWarning, shiftLabel, type Take } from '../domain/take'
+import { activeShift, timingChoice, trimNotice, type Take } from '../domain/take'
 import { TrackerNote } from '../ui/Info'
 import { Dialog } from '../ui/shared'
 
@@ -69,13 +69,13 @@ export function Permission({ sensor, method, close, begin }: {
 export function Export({ take, duration, save, close }: {
   take: Take; duration: number; save: (format: 'wav' | 'mp4') => void; close: () => void
 }) {
-  const shift = activeShift(take)
+  const trim = trimNotice(take.pcm, activeShift(take), duration)
   return <Dialog title="Save the take" close={close}>
     <div className="devices"><AudioLines /> Take {take.id} <span>·</span>
-      {take.adjusted ? `Adjusted ${shiftLabel(shift)}` : 'Raw timing'}</div>
+      {timingChoice(take)}</div>
     <p>MP4 keeps the original picture and replaces its entire soundtrack. WAV saves the new mono sound alone.
       Both use the timing you’re previewing and end with the shot.</p>
-    {cutWarning(take.pcm, shift, duration) && <p><b>Some sound will be trimmed.</b> Listen to the start and end before saving.</p>}
+    {trim && <p><b>{trim}</b></p>}
     <p>Downloads stay on your device. Delete them separately.</p>
     <div className="sheet-actions">
       <button onClick={() => save('mp4')} className="btn primary"><Download /> Save MP4</button>

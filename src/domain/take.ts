@@ -1,4 +1,5 @@
 import { align } from './alignment.ts'
+import { placement } from './placement.ts'
 import type { LipSample, Match, PcmTake, TrackingLog } from './model.ts'
 
 export interface Take {
@@ -43,16 +44,31 @@ export function clock(ms: number) {
 }
 
 export function timingHint(match: Match) {
-  if (match.verdict !== 'match' || !match.shiftMs) return match.reason
-  return match.shiftMs > 0
-    ? `Your take starts ahead. Try delaying it by ${match.shiftMs} ms.`
-    : `Your take falls behind. Try moving it ${-match.shiftMs} ms earlier.`
+  if (match.verdict === 'unmeasured') return match.reason
+  if (match.verdict === 'review') {
+    const candidate = match.shiftMs ? `Candidate: ${shiftLabel(match.shiftMs)}.` : 'No shift suggested.'
+    return `${match.reason} ${candidate}`
+  }
+  if (!match.shiftMs) return 'Suggested: keep raw timing (0 ms).'
+  return `Suggested: ${Math.abs(match.shiftMs)} ms ${match.shiftMs > 0 ? 'later' : 'earlier'}.`
 }
 
-export function cutWarning(pcm: PcmTake | undefined, ms: number, duration: number) {
-  if (!pcm) return false
-  const first = Math.max(0, Math.round(-ms * pcm.sampleRate / 1000))
-  const end = Math.max(0, Math.round((duration - ms) * pcm.sampleRate / 1000))
-  const hasSound = (samples: Float32Array) => samples.some(v => Math.abs(v) > 0.015)
-  return hasSound(pcm.samples.subarray(0, first)) || hasSound(pcm.samples.subarray(end))
+export function timingChoice(take: Take) {
+  if (!take.adjusted) return 'Raw · 0 ms'
+  const suggested = take.edit === take.match.shiftMs
+  const label = suggested && take.match.verdict === 'match' ? 'Suggested'
+    : suggested && take.edit ? 'Candidate' : 'Manual'
+  return `${label} · ${shiftLabel(take.edit)}`
+}
+
+export function trimNotice(pcm: PcmTake | undefined, ms: number, duration: number) {
+  if (!pcm) return null
+  const { head, tail } = placement(pcm, ms, duration)
+  if (!head && !tail) return null
+  const time = (count: number) => {
+    const value = count * 1000 / pcm.sampleRate
+    return value < 1 ? '<1 ms' : `${Number(value.toFixed(2))} ms`
+  }
+  const ends = [head && `${time(head)} from the start`, tail && `${time(tail)} from the end`]
+  return `Export trims ${ends.filter(Boolean).join(' and ')} of the take.`
 }

@@ -111,13 +111,13 @@ body:has(.studio) { background: #141614 }
 .record-options .text-link { grid-column: 1/-1; margin-bottom: -4px; color: #c3c8be; font-size: .8rem; height: 32px; font-weight: 650 }
 .record-options .text-link:hover { color: #fff }
 .record-options p { grid-column: 1/-1; text-align: center; color: var(--tangerine) }
-.review .verdict-line { justify-content: space-between; gap: 5px }
+.review .verdict-line { justify-content: space-between; gap: 5px; flex-wrap: wrap }
 .review h2, .on-air h2 { display: flex; align-items: center; gap: 7px }
 .review h2 svg { width: 16px; height: 16px; stroke-width: 2.5 }
 .review .mono { font-size: 10px; color: #aeb5aa; letter-spacing: 0 }
 .warning { color: #ffbc7a }
 .good { color: var(--mint) }
-.review p { font-size: .81rem; line-height: 1.5; min-height: 3em }
+.review p { font-size: .81rem; line-height: 1.5 }
 .review .latency { margin: 0; font-size: .76rem; min-height: 0 }
 .review .ab-switch { margin: 12px 0 7px }
 .review .ab-switch button { height: 32px; font-size: .8rem }
@@ -129,8 +129,9 @@ body:has(.studio) { background: #141614 }
 .nudge-labels button { font-weight: 620; font-size: .714rem; min-height: 21px }
 .nudge-labels button:disabled { opacity: .7 }
 .nudge-labels button svg { width: 11px; height: 11px; margin-right: 4px }
-.review .trim-alert { color: #ffca97; font-size: .745rem; min-height: 0 }
-.trim-alert svg { width: 14px; height: 14px; margin-right: 2px }
+.review .active-timing { color: #e2e5df; font-weight: 650; font-size: .78rem }
+.review .trim-note { margin-top: 2px; font-size: .76rem; text-wrap: pretty }
+.trim-note svg { width: 14px; height: 14px; margin-right: 2px }
 .on-air p { margin: 9px 0 18px }
 .on-air h2 svg { color: var(--tangerine) }
 .level { margin-top: 15px; position: relative; height: 4px; background: #3c423b }
