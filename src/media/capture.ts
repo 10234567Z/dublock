@@ -2,7 +2,7 @@ import type { LipSample } from '../domain/model.ts'
 import { sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import { audible, type Shot } from './clip.ts'
-import { prepareMic } from './mic.ts'
+import { prepareMic, waitForMedia } from './mic.ts'
 
 export type Live = {
   phase: 'permission' | 'setup' | 'frame' | 'count' | 'perform' | 'finish'
@@ -21,6 +21,7 @@ export const initialLive: Live = {
 function safeMediaError(error: unknown, voice: boolean) {
   const devices = voice ? 'camera and microphone' : 'camera'
   if (error instanceof DOMException) {
+    if (error.name === 'AbortError') return new Error('Capture was interrupted. Check your devices and retry.')
     if (error.name === 'NotAllowedError') return new Error(`Allow ${devices} access in your browser to start.`)
     if (error.name === 'NotFoundError') return new Error(`Connect your ${devices}, or import a filmed take.`)
     if (error.name === 'NotReadableError') return new Error(`Close other apps using your ${devices} and retry.`)
@@ -57,10 +58,16 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
   const audio = voice ? new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }) : null
   let stream: MediaStream | undefined
   let tracker: Tracker | undefined
+  let mic: Awaited<ReturnType<typeof prepareMic>> | undefined
   let frameId = 0
   const endDevices = () => {
-    camera.cancelVideoFrameCallback(frameId)
-    stream?.getTracks().forEach(track => track.stop())
+    audio?.removeEventListener('statechange', checkAudio)
+    if (frameId) camera.cancelVideoFrameCallback(frameId)
+    stream?.getTracks().forEach(track => {
+      track.removeEventListener('ended', ended)
+      track.removeEventListener('mute', interrupted)
+      track.stop()
+    })
     camera.srcObject = null
     picture.pause()
   }
@@ -68,6 +75,10 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     if (document.hidden) job.abort(new Error('Capture stopped because the studio was hidden.'))
   }
   const ended = () => job.abort(new Error('A device disconnected. Check your camera and retry.'))
+  const interrupted = () => job.abort(new Error('Microphone recording was interrupted. Retry the take.'))
+  const checkAudio = () => {
+    if (audio && audio.state !== 'running') interrupted()
+  }
   signal.addEventListener('abort', endDevices, { once: true })
   document.addEventListener('visibilitychange', left)
   window.addEventListener('pagehide', ended)
@@ -81,17 +92,17 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     if (!camera.requestVideoFrameCallback) throw new Error('Use current Chrome or Edge to time a camera take.')
     picture.muted = true
     picture.currentTime = shot.start
-    const resume = audio?.resume()
+    // Start on the user gesture and handle failure even while permission is pending.
+    const resume = audio?.resume().catch(interrupted)
     stream = await getDevices(voice, signal)
     signal.throwIfAborted()
     stream.getTracks().forEach(track => track.addEventListener('ended', ended, { once: true }))
     render({ phase: 'setup' })
     camera.srcObject = stream
     camera.muted = true
-    await camera.play()
-    await resume
+    await waitForMedia(Promise.all([camera.play(), resume]), signal, 'The camera took too long to start. Retry the take.')
     signal.throwIfAborted()
-    const mic = audio ? await prepareMic(stream, audio, peak => { state.peak = peak }, signal) : null
+    if (audio) mic = await prepareMic(stream, audio, peak => { state.peak = peak }, signal)
     const canvas = document.createElement('canvas')
     Object.assign(canvas, sizeForTracking(camera.videoWidth, camera.videoHeight))
     const ctx = canvas.getContext('2d', { willReadFrequently: shot.sensor === 'presage' })!
@@ -141,17 +152,30 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
       if (elapsed > 18000) throw new Error('Couldn’t keep a clear view. Move closer, face the light and try again.')
       await wait(40, signal)
     }
+    const input = stream.getAudioTracks()[0]
+    audio?.addEventListener('statechange', checkAudio)
+    input?.addEventListener('mute', interrupted, { once: true })
+    checkAudio()
+    if (audio && (!input || input.muted || input.readyState !== 'live')) interrupted()
+    signal.throwIfAborted()
     mic?.arm()
-    await picture.play()
+    await waitForMedia(picture.play(), signal, 'Picture playback took too long to start. Retry the take.')
     signal.throwIfAborted()
     const head = (picture.currentTime - shot.start) * 1000
     zero = performance.now() - start - head
     mic?.sync(head)
-    while (refresh('perform') - zero < shot.duration) {
-      const drift = state.time - (picture.currentTime - shot.start) * 1000
-      if (!picture.ended && (picture.paused || Math.abs(drift) > 180)) {
+    for (;;) {
+      refresh('perform')
+      const position = (picture.currentTime - shot.start) * 1000
+      const done = state.time >= shot.duration
+      // A normal end also pauses the video. Allow for rounding and a late
+      // final timer tick, but check both clocks even on that last tick.
+      const early = Math.min(state.time, position) < shot.duration - 50
+      if (picture.error || picture.seeking || (picture.paused && !picture.ended) ||
+          ((picture.ended || done) && early) || Math.abs(state.time - position) > 180) {
         throw new Error('Picture playback stalled. Close other tabs and retry this take.')
       }
+      if (done) break
       await wait(28, signal)
     }
     render({ phase: 'finish', time: shot.duration })
@@ -168,6 +192,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     signal.removeEventListener('abort', endDevices)
     endDevices()
     tracker?.dispose()
-    if (audio && audio.state !== 'closed') await audio.close()
+    mic?.dispose()
+    if (audio && audio.state !== 'closed') void audio.close().catch(() => {})
   }
 }
