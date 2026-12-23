@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Check, CircleHelp, Minus, Plus, RotateCcw, Scissors } from 'lucide-react'
 import { activeShift, shiftLabel, timingChoice, timingHint, trimNotice, type Take } from '../domain/take'
 
@@ -8,8 +9,13 @@ export function verdictLabel(match: Take['match']) {
 export function Review({ take, duration, edit }: { take: Take; duration: number; edit: (patch: Partial<Take>) => void }) {
   const { match, adjusted, pcm } = take
   const offset = activeShift(take)
+  const slider = useRef<HTMLInputElement>(null)
   const trim = trimNotice(pcm, offset, duration)
-  const move = (ms: number) => edit({ edit: Math.min(800, Math.max(-800, ms)), adjusted: true })
+  function move(ms: number) {
+    const next = Math.min(800, Math.max(-800, ms))
+    if (Math.abs(next) === 800) slider.current?.focus()
+    edit({ edit: next, adjusted: true })
+  }
   return <section className="review" aria-label="Timing adjustment">
     <div className="verdict-line">
       <h2 className={match.verdict === 'match' ? 'good' : 'warning'}>
@@ -28,13 +34,13 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
     <div className="nudge">
       <button className="icon-btn" disabled={offset <= -800} aria-label="Move 10 milliseconds earlier"
         onClick={() => move(offset - 10)}><Minus /></button>
-      <input type="range" className="offset" aria-label="Manual shift" aria-valuetext={shiftLabel(offset)} min={-800} max={800}
+      <input ref={slider} type="range" className="offset" aria-label="Manual shift" aria-valuetext={shiftLabel(offset)} min={-800} max={800}
         value={offset} step={10} onChange={e => move(e.currentTarget.valueAsNumber)} />
       <button className="icon-btn" disabled={offset >= 800} aria-label="Move 10 milliseconds later"
         onClick={() => move(offset + 10)}><Plus /></button>
     </div>
     <div className="nudge-labels">
-      <span>Earlier</span><button disabled={take.edit === match.shiftMs} onClick={() => edit({ edit: match.shiftMs, adjusted: true })}>
+      <span>Earlier</span><button disabled={take.edit === match.shiftMs} onClick={() => { slider.current?.focus(); move(match.shiftMs) }}>
         <RotateCcw /> Reset {shiftLabel(match.shiftMs)}</button><span>Later</span>
     </div>
     <p className="active-timing">Active: {timingChoice(take)}</p>

@@ -62,7 +62,7 @@ export function Guide({ close }: { close: () => void }) {
       <p>MP4 keeps the picture and replaces all original sound. WAV saves only your new audio. Save before closing.</p>
       <div className="key-row"><kbd>Ctrl+Enter</kbd> Play / pause on studio buttons and sliders</div>
       <p>Outside controls, press Space to play or pause, or ← / → to step 40 ms. Escape closes a dialog or cancels capture.</p>
-      <a className="text-link" href={`${base}demo/`}>Watch the demo <ExternalLink /></a>
+      <a className="text-link" href={`${base}demo/`} target="_blank" rel="noreferrer">Watch the demo <ExternalLink /></a>
     </div>
   </Dialog>
 }

@@ -47,6 +47,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const [saved, setSaved] = useState('')
   const studio = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const line = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLVideoElement>(null)
   const counter = useRef(takes[0]?.id ?? 0)
   const { run, progress, cancel, error, setError } = useJob()
@@ -225,6 +226,12 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             </button>
           </div>
         </div>
+        <div className="cue-bar panel"><label htmlFor="line" className="mono">Line</label>
+          <input id="line" ref={line} type="text" maxLength={115} autoComplete="off" spellCheck={false} disabled={!!live} value={cue}
+            onChange={e => setCue(e.target.value)} placeholder="Type the dialogue to show it on screen (optional)" />
+          {cue && !live && <button className="icon-btn" onClick={() => { setCue(''); line.current?.focus() }}
+            aria-label="Clear cue"><X /></button>}
+        </div>
         <aside className="director panel" aria-label="Performance">
           <Scope samples={shot.samples} time={time} live={live} take={current} />
           {record && live ? <div className="on-air">
@@ -250,11 +257,6 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             </div>
           </>}
         </aside>
-        <div className="cue-bar panel"><label htmlFor="line" className="mono">Line</label>
-          <input id="line" type="text" maxLength={115} autoComplete="off" spellCheck={false} disabled={!!live} value={cue}
-            onChange={e => setCue(e.target.value)} placeholder="Type the dialogue to show it on screen (optional)" />
-          {cue && !live && <button className="icon-btn" onClick={() => setCue('')} aria-label="Clear cue"><X /></button>}
-        </div>
       </div>
       <Timeline shot={shot} time={time} take={current} live={live} seek={play.seek} />
       {takes.length > 0 && !record && <section className="take-list">
