@@ -23,6 +23,10 @@ export interface TrackingLog {
   usable: number
   camera?: {
     durationMs: number
+    /** Browser callbacks, including setup and the count-in. No device identifiers. */
+    callbacks: number
+    /** Frames with timestamps too close to the previous camera callback sent for tracking. */
+    rateLimited: number
     /** Usable shot samples that reached the browser before its end, excluding the count-in. */
     receivedByEnd: number
     /** Median time from the browser frame timestamp to a usable result during the performance. */

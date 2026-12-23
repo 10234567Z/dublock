@@ -99,12 +99,17 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
       guidance => readings.guide(guidance))
     const start = performance.now()
     let previous = -Infinity
+    let callbacks = 0, rateLimited = 0
     const frame: VideoFrameRequestCallback = (now, meta) => {
       if (signal.aborted) return
       frameId = camera.requestVideoFrameCallback(frame)
+      callbacks++
       const stamp = meta.captureTime
       const t = (stamp !== undefined && stamp <= now + 25 && stamp > now - 500 ? stamp : meta.presentationTime) - start
-      if (t - previous < 22) return
+      if (t - previous < 22) {
+        rateLimited++
+        return
+      }
       previous = t
       try {
         ctx.drawImage(camera, 0, 0, canvas.width, canvas.height)
@@ -160,7 +165,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     }
     // A performer can still use their recorded voice manually after losing
     // tracking. The count-in must never turn it into a measured performance.
-    log.camera = readings.summary()
+    log.camera = { ...readings.summary(), callbacks, rateLimited }
     return { pcm, samples: readings.samples, log }
   } catch (error) {
     throw signal.aborted ? signal.reason : safeMediaError(error, purpose)

@@ -26,6 +26,9 @@ function Counters({ label, log, count }: { label: string; log: TrackingLog; coun
       </>}
       <dt>Usable observations</dt><dd>{log.usable}</dd>
       {log.camera && <>
+        <dt>Camera callbacks</dt><dd>{log.camera.callbacks}</dd>
+        <dt>Skipped for spacing</dt><dd>{log.camera.rateLimited}</dd>
+        <dt>Skipped while busy</dt><dd>{log.camera.callbacks - log.camera.rateLimited - log.frames}</dd>
         <dt>Shot sample rate</dt><dd>{(count * 1000 / log.camera.durationMs).toFixed(1)} / s</dd>
         <dt>Received by shot end</dt><dd>{log.camera.receivedByEnd} / {count}</dd>
         <dt>Median frame to result</dt><dd>{log.camera.medianDelayMs === undefined ? '—' : `${log.camera.medianDelayMs} ms`}</dd>

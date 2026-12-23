@@ -123,6 +123,7 @@ test('only unretracted performance readings received before the end can guide a 
   camera.observe(1000, point, 1080)
   camera.observe(2300, point, 2460) // arrived in the drain
   camera.observe(1000, null, 2500)
+  camera.observe(1000, point, 2540) // a repeated measurement cannot fill the gap
   assert.deepEqual(camera.samples.map(p => p.t), [0, 1500])
   assert.deepEqual(camera.summary(), { durationMs: 1650, medianDelayMs: 88, receivedByEnd: 1 })
 })
