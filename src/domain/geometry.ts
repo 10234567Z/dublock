@@ -73,8 +73,10 @@ export class LipSeries {
   }
 }
 
+export const displayToleranceMs = 68
+
 /** Clip-clock nearest measured observation. A stale face must disappear. */
-export function sampleAt(samples: readonly LipSample[], t: number, tolerance = 68): LipSample | null {
+export function sampleAt(samples: readonly LipSample[], t: number, tolerance = displayToleranceMs): LipSample | null {
   let a = 0, b = samples.length
   while (a < b) {
     const mid = (a + b) >>> 1

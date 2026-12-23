@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen, Camera, ChevronLeft, ChevronRight, Download, FileVideo2, LockKeyhole, Mic, MicOff,
   Pause, Play, ScanFace, ScanLine, SkipBack, Square, StepBack, StepForward, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
+import { closureCues } from '../domain/closure'
 import { frameIndex, stepFrame } from '../domain/frames'
 import { activeShift, clock, makeTake, shiftLabel, type Take } from '../domain/take'
 import { capture, initialLive, type Live } from '../media/capture'
@@ -14,6 +15,7 @@ import { ExampleCredit, Guide, Privacy } from '../ui/Info'
 import { Brand, download, Notice, Progress } from '../ui/shared'
 import { useJob } from '../ui/useJob'
 import { Clear, Export, Inspector, Permission, type Method } from './Prompts'
+import { ClosureCues, ClosureRail } from './ClosureCues'
 import { Focus } from './Focus'
 import { Review, verdictLabel } from './Review'
 import { Scope } from './Scope'
@@ -55,6 +57,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const counter = useRef(takes[0]?.id ?? 0)
   const { run, progress, cancel, error, setError } = useJob()
   const take = takes.find(t => t.id === selected)
+  const cues = useMemo(() => closureCues(shot.samples), [shot.samples])
   const play = usePlayback(shot, take, setError)
   const time = record?.live.time ?? play.time
   const frame = frameIndex(shot.frameTimes, time)
@@ -176,6 +179,10 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const current = live ? undefined : take
   const closure = current?.closureMs
   const atLimit = takes.length >= 8
+  const inspect = (t: number) => { play.seek(t); setZoom(true) }
+  const cueSet = <ClosureCues cues={cues} take={current} time={time} inspect={inspect}
+    previous={current && takes.findLast(t => t.id < current.id && t.source === 'rehearsal')} />
+  const practicing = live && !record.voice && cues.length > 0
   return <div className="studio" ref={studio} tabIndex={-1} role="region" aria-label="Dialogue replacement studio">
     <header className="studio-head">
       <button onClick={() => show('leave')} disabled={!!record} className="go-back" aria-label="End session">
@@ -214,7 +221,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             {closure !== undefined && !play.playing && <button type="button" className="closure"
               title={`Zoom to ${clock(closure)} s, where the picture lips narrow and the raw take is more open. Compare Raw and Adjusted.`}
               aria-label="Check closure" data-here={zoom && time === closure}
-              onClick={() => { play.seek(closure); setZoom(true) }}>
+              onClick={() => inspect(closure)}>
               <ScanLine /> Check closure <span className="mono">{clock(closure)}</span>
             </button>}
             <video muted playsInline disableRemotePlayback disablePictureInPicture ref={camera}
@@ -245,12 +252,13 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             </button>
           </div>
         </div>
-        <div className="cue-bar panel"><label htmlFor="line" className="mono">Line</label>
+        {practicing ? <ClosureRail cues={cues} live={live} /> : <div className="cue-bar panel">
+          <label htmlFor="line" className="mono">Line</label>
           <input id="line" ref={line} type="text" maxLength={115} autoComplete="off" spellCheck={false} disabled={!!live} value={cue}
             onChange={e => setCue(e.target.value)} placeholder="Type the dialogue to show it on screen (optional)" />
           {cue && !live && <button className="icon-btn" onClick={() => { setCue(''); line.current?.focus() }}
             aria-label="Clear cue"><X /></button>}
-        </div>
+        </div>}
         <aside className="director panel" aria-label="Performance">
           <Scope samples={shot.samples} time={time} pictureTime={pictureTime} live={live} take={current} paused={!play.playing && !live} />
           {record && live ? <div className="on-air">
@@ -258,13 +266,16 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             {record.voice && <div className="level"><i style={{ width: `${Math.min(100, Math.sqrt(live.peak) * 125)}%` }} /></div>}
             <p>{live.phase === 'finish' ? 'Finishing the comparison…'
               : live.phase === 'perform' ? 'Match the orange line to the picture. Gaps stay unmeasured.'
+                : practicing ? <><span className="aim">After the count, close your lips as each white dot crosses the orange line.</span>
+                  <span className="still">After the count, match the lips in the picture. Check each closure afterward.</span></>
                 : 'Keep your mouth in view. Begin with the picture after the countdown.'}</p>
             <button className="btn secondary full" onClick={cancel}>Cancel {record.voice ? 'take' : 'rehearsal'}</button>
           </div> : <>
-            {take ? <Review take={take} duration={shot.duration} edit={edit} /> :
+            {take ? <Review take={take} duration={shot.duration} edit={edit}>{cueSet}</Review> :
               <div className="first-run">
                 <h2>Follow the lips.</h2>
                 <p>Rehearse with your camera, then record the line. Match your orange outline to the white one.</p>
+                {cueSet}
               </div>}
             <div className="record-options">
               <button className="btn secondary" onClick={() => show('rehearsal')} disabled={atLimit}><Camera /> Rehearse</button>

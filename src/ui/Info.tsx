@@ -56,6 +56,9 @@ export function Guide({ close }: { close: () => void }) {
       <p>Type a cue if you know the line. Rehearse silently with the camera or record it with the mic.
         Match your dashed orange outline to the solid white picture outline. If you already filmed a second take, import its video with sound.</p>
       <p>Pause to compare the measured lip opening in words. Narrow, parted and open describe the gap between the lips relative to eye distance.</p>
+      <p><b>Picture closures</b> marks brief moments when the original lips narrow. Select one to zoom in.
+        In silent rehearsal, close your lips as each white dot crosses the line. With reduced motion, follow the picture instead.
+        Rehearse twice, then choose Raw to compare your two attempts at each cue.</p>
       <h3><Mic /> 03 &nbsp; Trust your ears</h3>
       <p>Choose Focus lips to compare both outlines on the picture. Switch between Raw and Adjusted. A positive shift delays the voice. A negative shift plays it earlier.
         Different pacing or a gap in tracking can defeat one shift. Nudge the timing or try another take.</p>

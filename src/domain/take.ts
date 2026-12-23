@@ -71,7 +71,7 @@ export function timingHint(match: Match) {
  * weak match, even if the editor can audition a candidate. */
 export function rehearsalHint(match: Match) {
   if (match.verdict === 'unmeasured') return match.reason
-  if (match.verdict === 'review') return `${match.reason} Watch the outlines, then try again.`
+  if (match.verdict === 'review') return `${match.reason} Compare the outlines frame by frame.`
   const gap = Math.abs(match.shiftMs)
   if (!gap) return 'Your lip movements line up with the picture. Try the same rhythm with the mic on.'
   const early = match.shiftMs > 0

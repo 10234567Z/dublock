@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Check, CircleHelp, Minus, Plus, RotateCcw, Scissors, Timer } from 'lucide-react'
 import { activeShift, rehearsalHint, shiftLabel, timingChoice, timingHint, trimNotice, type Take } from '../domain/take'
 
@@ -9,7 +9,9 @@ export function verdictLabel({ match, pcm }: Take) {
   return Math.abs(match.shiftMs) <= 60 ? 'In time' : match.shiftMs > 0 ? 'Early' : 'Late'
 }
 
-export function Review({ take, duration, edit }: { take: Take; duration: number; edit: (patch: Partial<Take>) => void }) {
+export function Review({ take, duration, edit, children }: {
+  take: Take; duration: number; edit: (patch: Partial<Take>) => void; children: ReactNode
+}) {
   const { match, adjusted, pcm } = take
   const offset = activeShift(take)
   const slider = useRef<HTMLInputElement>(null)
@@ -49,5 +51,6 @@ export function Review({ take, duration, edit }: { take: Take; duration: number;
     </div>
     <p className="active-timing">Active: {timingChoice(take)}</p>
     {trim && <p className="trim-note"><Scissors /> {trim}</p>}
+    {children}
   </section>
 }
