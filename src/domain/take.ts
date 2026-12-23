@@ -1,4 +1,5 @@
 import { align } from './alignment.ts'
+import { closureTime } from './closure.ts'
 import { placement } from './placement.ts'
 import type { LipSample, Match, PcmTake, TrackingLog } from './model.ts'
 
@@ -10,6 +11,7 @@ export interface Take {
   match: Match
   edit: number
   adjusted: boolean
+  closureMs?: number
   log?: TrackingLog
 }
 
@@ -18,7 +20,8 @@ export function makeTake(
   source: Take['source'], samples: LipSample[], pcm?: PcmTake, log?: TrackingLog,
 ): Take {
   const match = align(reference, samples, duration)
-  return { id, source, samples, pcm, match, edit: match.shiftMs, adjusted: false, log }
+  const closureMs = match.verdict === 'unmeasured' ? undefined : closureTime(reference, samples)
+  return { id, source, samples, pcm, match, edit: match.shiftMs, adjusted: false, closureMs, log }
 }
 
 export const activeShift = (take?: Take) => take?.adjusted ? take.edit : 0

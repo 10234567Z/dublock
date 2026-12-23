@@ -1,0 +1,38 @@
+import { sampleAt } from './geometry.ts'
+import type { LipSample } from './model.ts'
+
+// Find a brief narrowing with a visible opening on both sides. All distances
+// are fractions of the outer eye span. This is a visual cue, not recognition
+// of a consonant, a word, or whether the lips physically touched.
+function opens(picture: readonly LipSample[], i: number, step: -1 | 1) {
+  const origin = picture[i].t
+  for (let j = i + step; picture[j]; j += step) {
+    const p = picture[j]
+    if (Math.abs(p.t - origin) > 250 || Math.abs(p.t - picture[j - step].t) > 90 ||
+        (step === 1 ? p.gapBefore : p.gapAfter)) break
+    if (p.open >= 0.065) return true
+  }
+  return false
+}
+
+/** Inspect an original-picture closure where the raw take is more open.
+ * Selecting by raw difference alone keeps the frame independent of the
+ * suggested edit, manual nudges and the timing currently being auditioned. */
+export function closureTime(picture: readonly LipSample[], raw: readonly LipSample[]) {
+  let largest = 0.04
+  let selected: number | undefined
+  for (let i = 1; i + 1 < picture.length; i++) {
+    const p = picture[i]
+    if (p.open > 0.025 || p.gapBefore || p.gapAfter) continue
+    // Isolated single-frame dips are often detection noise.
+    if (![picture[i - 1], picture[i + 1]].some(s => s.open <= 0.025 && Math.abs(s.t - p.t) <= 75)) continue
+    if (!opens(picture, i, -1) || !opens(picture, i, 1)) continue
+    // Seek just inside this frame to avoid rounding down to its predecessor.
+    const t = Math.round(p.t + Math.min(10, (picture[i + 1].t - p.t) / 3))
+    const other = sampleAt(raw, t, 45)
+    if (!other || other.gapBefore || other.gapAfter || other.open - p.open <= largest) continue
+    largest = other.open - p.open
+    selected = t
+  }
+  return selected
+}

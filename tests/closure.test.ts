@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { closureTime } from '../src/domain/closure.ts'
+import { sampleAt } from '../src/domain/geometry.ts'
+import type { LipSample } from '../src/domain/model.ts'
+
+function sequence(...values: number[]): LipSample[] {
+  return values.map((open, i) => ({ t: i * 1000 / 28, open, width: 0.52, contour: [] }))
+}
+
+test('closure inspection seeks inside the picture frame with the largest raw difference', () => {
+  const picture = sequence(.08, .01, .02, .1, .11, .01, .012, .09)
+  const take = sequence(.1, .08, .08, .05, .08, .1, .17, .1)
+  const t = closureTime(picture, take)!
+  assert.ok(t > picture[6].t && t < picture[7].t)
+  assert.equal(sampleAt(picture, t), picture[6])
+  assert.equal(sampleAt(take, t), take[6])
+  assert.equal(closureTime(picture, picture), undefined)
+})
+
+test('skip a single bad frame, silence, small differences, missing samples and gaps on either side', () => {
+  const raw = sequence(.1, .1, .1, .1, .1)
+  for (const picture of [
+    sequence(.1, .01, .08, .1), sequence(.01, .01, .01, .1),
+    sequence(.1, .01, .01, .01), sequence(.08, .06, .06, .08),
+  ]) assert.equal(closureTime(picture, raw), undefined)
+  const picture = sequence(.1, .01, .01, .08)
+  assert.equal(closureTime(picture, sequence(.04, .04, .04, .04)), undefined)
+  assert.equal(closureTime(picture, []), undefined)
+  for (const i of [0, 1, 2]) {
+    const broken = structuredClone(picture)
+    broken[i].gapAfter = true
+    broken[i + 1].gapBefore = true
+    assert.equal(closureTime(broken, raw), undefined)
+  }
+  const late = picture.map(p => ({ ...p, t: p.t + 1000 }))
+  assert.equal(closureTime(late, raw), undefined)
+  late[0].t = 0
+  assert.equal(closureTime(late, late.map(p => ({ ...p, open: .1 }))), undefined)
+})
