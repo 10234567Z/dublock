@@ -14,6 +14,11 @@ type Example = 'line' | 'pace'
 type Source = File | Example
 export type Session = { shot: Shot; takes: Take[]; example?: Example }
 
+function linkedExample(): Example | undefined {
+  const id = new URL(location.href).searchParams.get('example')
+  return id === 'line' || id === 'pace' ? id : undefined
+}
+
 async function exampleFile(id: Example, type: 'shot' | 'take', signal: AbortSignal) {
   const result = await fetch(`${base}examples/${id}/${type}.mp4`, { signal })
   if (!result.ok) throw new Error('Could not load the example. Check your connection and retry.')
@@ -23,14 +28,20 @@ async function exampleFile(id: Example, type: 'shot' | 'take', signal: AbortSign
 export function Home({ start }: { start: (session: Session) => void }) {
   const picker = useRef<HTMLInputElement>(null)
   const [page, setPage] = useState<'guide' | 'privacy'>()
-  const [source, setSource] = useState<Source>()
+  // A deep link only opens the consent dialog. It never starts analysis.
+  const [source, setSource] = useState<Source | undefined>(linkedExample)
   const [allowed, setAllowed] = useState(false)
   const [native, setNative] = useState(false)
   const [sensor, setSensor] = useState<Sensor>('mediapipe')
-  const selecting = useRef(false)
+  const selecting = useRef(!!source)
   const [dropping, setDropping] = useState(false)
   const { run, error, setError, progress, cancel } = useJob()
   useEffect(() => {
+    const url = new URL(location.href)
+    if (url.searchParams.has('example')) {
+      url.searchParams.delete('example')
+      history.replaceState(null, '', url)
+    }
     let active = true
     void configured().then(ready => {
       if (active && ready) {
