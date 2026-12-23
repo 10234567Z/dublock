@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { mkdtemp, rm } from 'node:fs/promises'
 import test from 'node:test'
 
 // Set FFMPEG to a local executable and install Playwright Chromium to run the real codec round trip.
@@ -8,11 +9,17 @@ if (ffmpeg) test('Chromium copies H.264 and VP9 packets and replaces the origina
   const { chromium } = await import('@playwright/test')
   const { createServer } = await import('vite')
   const { Input, BlobSource, EncodedPacketSink, MP4, WEBM } = await import('mediabunny')
+  // A different set of prebundled dependencies here must not evict the
+  // MediaPipe worker from a running npm run dev instance.
+  const cacheDir = await mkdtemp('node_modules/.dublock-codec-')
   const server = await createServer({
-    configFile: false, server: { host: '127.0.0.1', port: 0 }, appType: 'custom',
-    optimizeDeps: { include: ['mediabunny', '@mediabunny/aac-encoder'] },
+    configFile: false, cacheDir, server: { host: '127.0.0.1', port: 0 }, appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: ['mediabunny', '@mediabunny/aac-encoder'] },
   })
-  t.after(() => server.close())
+  t.after(async () => {
+    await server.close()
+    await rm(cacheDir, { recursive: true, force: true })
+  })
   server.middlewares.use('/', (_, res) => res.end('<!doctype html>'))
   await server.listen()
   const browser = await chromium.launch()
