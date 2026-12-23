@@ -72,8 +72,43 @@ test('validation coalesces repeated codes, excludes SDK text and marks blocked i
     [132, '', false],
     [165, 'Low frame rate. Aim for 30 fps.', false],
   ])
-  assert.deepEqual(samples.map(s => s.t), [132, 165])
+  assert.deepEqual(samples.map(s => [s.t, s.stable]), [[66, false], [99, false], [132, true], [165, true]])
   assert.deepEqual(errors, [])
+})
+
+test('late validation retracts only the affected interval, independently of the newest live hint', async () => {
+  const { sdk, push, close, guidance, samples, summary } = await setup()
+  for (const t of [0, 33, 66, 99, 132, 165, 198]) push(rgba, 3, 2, t)
+  const stamp = (i: number) => sdk.frames[i][5]
+  sdk.metrics({ landmarks: [0, 1, 2, 3, 5, 6].map(i => ({ timestamp: stamp(i), value, stable: true })) }, stamp(6))
+  sdk.emit('validationStatus', Status.kTooBright, stamp(6))
+  sdk.emit('validationStatus', Status.kMultipleFacesFound, stamp(1))
+  sdk.emit('validationStatus', Status.kMultipleFacesFound, stamp(1))
+  sdk.emit('validationStatus', Status.kOk, stamp(3))
+  sdk.emit('validationStatus', Status.kNoFaceFound, stamp(4))
+  sdk.destroy = async () => sdk.emit('validationStatus', Status.kOk, stamp(5))
+  await close(true)
+  assert.deepEqual(guidance.map(g => g.t), [198])
+  const final = new Map(samples.map(s => [s.t, s.stable]))
+  assert.deepEqual([...final.entries()].sort(([a], [b]) => a - b), [
+    [0, true], [33, false], [66, false], [99, true], [132, false], [165, true], [198, true],
+  ])
+  assert.equal(samples.filter(s => s.t === 33).length, 2)
+  assert.equal(summary().mapped, 6)
+  assert.equal(summary().landmarks, 6)
+})
+
+test('a full 15 second clip can drain all 450 timestamps without eviction', async () => {
+  const { sdk, push, close, samples, summary } = await setup()
+  for (let i = 0; i < 450; i++) assert.ok(push(rgba, 3, 2, i * 1000 / 30))
+  sdk.destroy = async () => sdk.metrics({
+    landmarks: sdk.frames.map(([, , , , , timestamp]) => ({ timestamp, value, stable: true })),
+  }, sdk.frames[449][5])
+  await close(true)
+  assert.equal(samples.length, 450)
+  assert.equal(samples[0].t, 0)
+  assert.equal(summary().mapped, 450)
+  assert.equal(summary().stable, 450)
 })
 
 test('custom input accepts pre-roll immediately and matches batched landmark timestamps', async () => {

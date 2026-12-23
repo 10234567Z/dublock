@@ -65,6 +65,7 @@ test('startup and drain cover the shot exactly, including out-of-order reads and
   camera.observe(1000, point, 1020)
   camera.observe(1040, point, 1070)
   camera.sync(1000, 1500)
+  camera.observe(1080, null, 1100)
   camera.guide({ type: 'guidance', message: 'Bring your face into view.', blocked: true, t: 1080 })
   camera.guide({ type: 'guidance', message: '', blocked: false, t: 1120 })
   camera.observe(1120, point, 1160)
@@ -77,6 +78,29 @@ test('startup and drain cover the shot exactly, including out-of-order reads and
   assert.equal(camera.samples[1].gapAfter, true)
   assert.equal(camera.samples[2].gapBefore, true)
   assert.deepEqual(camera.summary(), { durationMs: 1500, medianDelayMs: 55 })
+})
+
+test('block the monitor immediately but apply later corrections to the right capture times', () => {
+  const camera = new CameraReadings()
+  camera.sync(1000, 1800)
+  camera.observe(1000, point, 1020)
+  camera.observe(1040, point, 1080)
+  camera.observe(1120, null, 1130)
+  camera.guide({ type: 'guidance', t: 1120, message: 'Keep only one face in view.', blocked: true })
+  camera.observe(1080, point, 1140) // older, still usable
+  assert.equal(camera.view(1140).current, null)
+  camera.guide({ type: 'guidance', t: 1200, message: '', blocked: false })
+  camera.observe(1160, point, 1220) // from the blocked interval, awaiting drain
+  assert.equal(camera.view(1230).current, null)
+  camera.observe(1200, point, 1240)
+  camera.observe(1240, point, 1350)
+  camera.observe(1160, null, 1360)
+  assert.equal(camera.view(1360).current, point)
+  camera.observe(1240, null, 1370)
+  assert.equal(camera.view(1370).current, null)
+  assert.equal(camera.view(1370).hz, 4)
+  assert.deepEqual(camera.samples.map(s => s.t), [0, 40, 80, 200])
+  assert.deepEqual(camera.summary(), { durationMs: 1800, medianDelayMs: 40 })
 })
 
 test('the countdown alone leaves a completely unmeasured take', () => {

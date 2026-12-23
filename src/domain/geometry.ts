@@ -50,8 +50,16 @@ export class LipSeries {
 
   add(t: number, reading: LipSample | null) {
     const entries = this.entries
-    const index = entries.findLastIndex(e => e.t <= t) + 1
-    if (!Number.isFinite(t) || entries[index - 1]?.t === t) return
+    if (!Number.isFinite(t)) return
+    let index = entries.findLastIndex(e => e.t <= t) + 1
+    const previous = entries[index - 1]
+    if (previous?.t === t) {
+      // A blocking validation may follow its landmark set. A gap wins in
+      // either arrival order and cannot be filled by a duplicate callback.
+      if (reading || !previous.point) return
+      this.samples.splice(this.samples.indexOf(previous.point), 1)
+      entries.splice(--index, 1)
+    }
     const point = reading && { ...reading, t, anchor: this.keepPlacement ? reading.anchor : undefined }
     entries.splice(index, 0, { t, point })
     if (point) this.samples.splice(this.samples.findLastIndex(s => s.t < t) + 1, 0, point)

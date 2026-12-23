@@ -19,6 +19,7 @@ function Counters({ label, log, count }: { label: string; log: TrackingLog; coun
         <dt>Flow limiter drops</dt><dd>{sdk.dropped}</dd>
         <dt>Landmark sets</dt><dd>{sdk.landmarks}</dd>
         <dt>Matched timestamps</dt><dd>{sdk.mapped}</dd>
+        <dt>Unmatched or repeated</dt><dd>{sdk.landmarks - sdk.mapped}</dd>
         <dt>Stable sets without reset</dt><dd>{sdk.stable}</dd>
         <dt>Tracking resets</dt><dd>{sdk.resets}</dd>
         <dt>Largest mesh</dt><dd>{sdk.points} pts</dd>

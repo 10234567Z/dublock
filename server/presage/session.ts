@@ -66,7 +66,11 @@ export async function startSession(
   onError: (message: string) => void,
   onGuidance?: (update: Guidance) => void,
 ) {
-  const pending = new Map<number, number>()
+  // Validation and landmark callbacks are independent. Retain only the clock
+  // and flags for the whole session so a late warning can retract an earlier
+  // observation. Even 60 s of camera input at 30 fps fits comfortably.
+  type Frame = { t: number; mapped?: boolean; dropped?: boolean; blocked?: boolean; gap?: boolean }
+  const frames = new Map<number, Frame>()
   let offsetUs: number | undefined
   let lastUs = 0
   let notReadyFrames = 0
@@ -78,6 +82,22 @@ export async function startSession(
   let lastDirection = ''
   const stats = { accepted: 0, dropped: 0, landmarks: 0, mapped: 0, stable: 0, resets: 0, points: 0 }
 
+  function gap(frame: Frame) {
+    if (frame.gap) return
+    frame.gap = true
+    onSample({ t: frame.t, points: [], stable: false, reset: false })
+  }
+
+  function finishValidation() {
+    // Some SDKs report only status changes. Both ends of an interval may
+    // arrive after the metrics, so resolve its interior once workers join.
+    let blocked = false
+    for (const frame of frames.values()) {
+      blocked = frame.blocked ?? blocked
+      if (blocked && frame.mapped) gap(frame)
+    }
+  }
+
   async function release() {
     try {
       await sdk.stopAsync()
@@ -87,8 +107,9 @@ export async function startSession(
       try {
         await sdk.destroy()
       } finally {
+        if (draining && !failure) finishValidation()
         draining = false
-        pending.clear()
+        frames.clear()
       }
     }
   }
@@ -96,7 +117,7 @@ export async function startSession(
   function close(drain = false) {
     if (closing) return closing
     draining = drain
-    if (!drain) pending.clear()
+    if (!drain) frames.clear()
     // Leave the FFI callback before stopping; stop can itself deliver callbacks.
     return closing = Promise.resolve().then(release).catch(() => {
       throw new Error('Could not release Presage. Restart the capture worker.')
@@ -114,20 +135,29 @@ export async function startSession(
   try {
     sdk.on('error', fail)
     sdk.on('validationStatus', (code, us) => {
-      if (!onGuidance || failure || (closing && !draining)) return
+      if (failure || (closing && !draining)) return
+      const blocked = code === Status.kNoFaceFound || code === Status.kMultipleFacesFound
+      const frame = frames.get(us)
+      if (frame) {
+        frame.blocked = blocked
+        if (blocked) gap(frame)
+      }
+      // Older statuses remain relevant to the edit, but not the live hint.
+      if (!onGuidance) return
       if (us > 0 && us < lastStatusUs) return
       if (us > 0) lastStatusUs = us
       const text = direction(code)
-      const blocked = code === Status.kNoFaceFound || code === Status.kMultipleFacesFound
-      // Only a known input timestamp can establish a boundary in the edit.
-      const t = pending.get(us)
-      if (blocked) pending.delete(us)
       if (lastDirection === text) return
       lastDirection = text
-      onGuidance({ type: 'guidance', message: text, blocked, t })
+      onGuidance({ type: 'guidance', message: text, blocked, t: frame?.t })
     })
     sdk.on('frameSentThrough', (sent, us) => {
-      if (!sent && pending.delete(us)) stats.dropped++
+      const frame = frames.get(us)
+      if (!sent && frame && !frame.dropped) {
+        frame.dropped = true
+        stats.dropped++
+        if (frame.mapped) gap(frame)
+      }
     })
     sdk.on('metrics', (buffer, packetUs) => {
       if ((closing && !draining) || failure) return
@@ -138,18 +168,19 @@ export async function startSession(
           // A packet can batch frames. Only a singleton can use packet time
           // when its per-set protobuf int64 timestamp is absent (zero).
           const us = Number(set.timestamp ?? 0) || (sets.length === 1 ? packetUs : 0)
-          const t = pending.get(us)
-          if (t === undefined) continue
-          pending.delete(us)
+          const frame = frames.get(us)
+          if (!frame || frame.mapped || frame.dropped) continue
+          frame.mapped = true
           stats.mapped++
+          if (set.reset) stats.resets++
+          if (frame.gap) continue
           let points = (set.value ?? []).map(({ x, y }) => ({ x: x!, y: y! }))
           stats.points = Math.max(stats.points, points.length)
           // A mapped set with missing coordinates still marks a gap. The
           // browser needs that boundary even when no lip geometry survives.
           if (points.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) points = []
-          if (set.reset) stats.resets++
           if (set.stable && !set.reset && points.length) stats.stable++
-          onSample({ t, points, stable: !!set.stable && points.length > 0, reset: !!set.reset })
+          onSample({ t: frame.t, points, stable: !!set.stable && points.length > 0, reset: !!set.reset })
         }
       } catch {
         fail(Code.kProcessingFailed)
@@ -175,9 +206,11 @@ export async function startSession(
     offsetUs ??= Date.now() * 1000 - relativeUs
     const us = offsetUs + relativeUs
     if (!Number.isSafeInteger(us) || us <= lastUs) return false
-    pending.set(us, t)
-    // Frames without a detected face may never produce a packet.
-    if (pending.size > 256) pending.delete(pending.keys().next().value!)
+    if (frames.size >= 4096) {
+      fail(Code.kProcessingFailed)
+      return false
+    }
+    frames.set(us, { t })
     try {
       if (sdk.sendFrame(rgba, width, height, width * 4, PixelFormat.kRGBA, us)) {
         lastUs = us
@@ -193,7 +226,7 @@ export async function startSession(
       const warmingUp = code === Code.kInvalidState && !lastUs && ++notReadyFrames <= 30
       if (code !== Code.kNonMonotonicTimestamp && !warmingUp) fail(code)
     }
-    pending.delete(us)
+    frames.delete(us)
     return false
   }
 

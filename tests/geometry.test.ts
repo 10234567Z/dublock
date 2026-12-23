@@ -54,7 +54,7 @@ test('a late reset separates nearby samples without inventing a lip measurement'
   assert.equal(sampleAt(series.samples, 15), null)
   assert.equal(sampleAt(series.samples, 81), null)
   series.add(66, sample)
-  series.add(99, null) // duplicate timestamp
+  series.add(99, sample) // duplicate timestamp
   assert.deepEqual(series.samples.map(s => s.t), [0, 66, 99, 132])
   assert.ok(series.samples[0].gapAfter && series.samples[1].gapBefore)
   assert.ok(!series.samples[2].gapBefore)
@@ -67,4 +67,18 @@ test('a late reset separates nearby samples without inventing a lip measurement'
   picture.add(0, sample)
   assert.deepEqual(picture.samples[0].anchor, sample.anchor)
   assert.equal(sample.gapAfter, undefined)
+})
+
+test('a blocking correction removes an observation and wins against a repeated reading', () => {
+  const point = lips(mesh(), 320, 240, 0)!
+  for (const reversed of [true, false]) {
+    const series = new LipSeries()
+    for (const t of [40, 120]) series.add(t, point)
+    for (const sample of reversed ? [point, null] : [null, point]) series.add(80, sample)
+    series.add(80, null)
+    assert.deepEqual(series.samples.map(s => s.t), [40, 120])
+    assert.equal(series.samples[0].gapAfter, true)
+    assert.equal(series.samples[1].gapBefore, true)
+    assert.equal(sampleAt(series.samples, 80), null)
+  }
 })

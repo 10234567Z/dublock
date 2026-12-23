@@ -40,6 +40,7 @@ export async function openTracker(
   const closed = Promise.withResolvers<void>()
   let ack: ReturnType<typeof Promise.withResolvers<boolean>> | undefined
   const log: TrackingLog = { frames: 0, usable: 0 }
+  const usable = new Set<number>()
   let stopped = false
   let finishing = false
   let drained = false
@@ -70,7 +71,9 @@ export async function openTracker(
       case 'ready': clearTimeout(timer); ready.resolve(); break
       case 'accepted': case 'skipped': clearTimeout(timer); ack?.resolve(event.type === 'accepted'); break
       case 'reading':
-        if (event.sample) log.usable++
+        if (event.sample) usable.add(event.t)
+        else usable.delete(event.t)
+        log.usable = usable.size
         read(event)
         break
       case 'guidance':
