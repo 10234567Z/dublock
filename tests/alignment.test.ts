@@ -73,6 +73,16 @@ test('a missing stretch is neither filled nor scored as a closed mouth', () => {
   assert.equal(result.windows[1].score, 0)
 })
 
+test('frequent tracker resets break motion comparisons even below the interpolation limit', () => {
+  const interrupted = ref.map((s, i) => ({
+    ...s, gapBefore: i % 2 === 0, gapAfter: i % 2 === 1,
+  }))
+  const result = align(ref, interrupted, 4000)
+  assert.equal(result.verdict, 'unmeasured')
+  assert.equal(result.shiftMs, 0)
+  assert.ok(result.coverage < .55)
+})
+
 test('no inferred correction from gaps, jitter, or a still face', () => {
   for (const take of [[], ref.slice(0, 30), ref.map(s => ({ ...s, open: 0, width: 0.7 + 0.002 * Math.sin(s.t) }))]) {
     const result = align(ref, take, 4000)

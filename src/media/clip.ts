@@ -1,6 +1,6 @@
 import type { InputAudioTrack } from 'mediabunny'
 import type { LipSample, PcmTake, Sensor, TrackingLog } from '../domain/model.ts'
-import { sizeForTracking } from '../domain/geometry.ts'
+import { LipSeries, sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait } from '../tracking/tracker.ts'
 import { checkPresentation } from './presentation.ts'
 
@@ -76,11 +76,9 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       if (!audio) throw new Error('This take has no audio track. Choose a video with the voice you want to keep.')
       pcm = await readVoice(audio, start, duration / 1000, signal)
     }
-    const samples: LipSample[] = []
+    const series = new LipSeries(!voice)
     const sink = new CanvasSink(video, { ...sizeForTracking(width, height), fit: 'contain', poolSize: 2 })
-    const tracker = await openTracker(sensor, job, ({ sample }) => {
-      if (sample) samples.push(voice ? { ...sample, anchor: undefined } : sample)
-    })
+    const tracker = await openTracker(sensor, job, ({ t, sample }) => series.add(t, sample))
     let log: TrackingLog
     try {
       let origin = 0, next = 0
@@ -104,7 +102,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       tracker.dispose()
     }
     signal.throwIfAborted()
-    samples.sort((a, b) => a.t - b.t)
+    const { samples } = series
     if (samples.length < 5 && !voice) {
       throw new Error('No clear mouth found. Use one well-lit face looking toward the camera.')
     }

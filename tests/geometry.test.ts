@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { lips, sampleAt, sizeForTracking } from '../src/domain/geometry.ts'
+import { LipSeries, lips, sampleAt, sizeForTracking } from '../src/domain/geometry.ts'
 
 function mesh() {
   const face = Array.from({ length: 478 }, () => ({ x: 140, y: 165 }))
@@ -44,4 +44,27 @@ test('a tracking gap stays blank between the nearest measured samples', () => {
   assert.equal(sampleAt(points, 500)?.t, 480)
   assert.equal(sampleAt(points, 200), null)
   assert.equal(sampleAt([], 4), null)
+})
+
+test('a late reset separates nearby samples without inventing a lip measurement', () => {
+  const series = new LipSeries()
+  const sample = lips(mesh(), 320, 240, 123)!
+  for (const t of [0, 99, 132]) series.add(t, sample)
+  series.add(33, null)
+  assert.equal(sampleAt(series.samples, 15), null)
+  assert.equal(sampleAt(series.samples, 81), null)
+  series.add(66, sample)
+  series.add(99, null) // duplicate timestamp
+  assert.deepEqual(series.samples.map(s => s.t), [0, 66, 99, 132])
+  assert.ok(series.samples[0].gapAfter && series.samples[1].gapBefore)
+  assert.ok(!series.samples[2].gapBefore)
+  assert.equal(sampleAt(series.samples, 0)?.t, 0)
+  assert.equal(sampleAt(series.samples, 33), null)
+  assert.equal(sampleAt(series.samples, 55), null)
+  assert.equal(sampleAt(series.samples, 67)?.t, 66)
+  assert.equal(series.samples[0].anchor, undefined)
+  const picture = new LipSeries(true)
+  picture.add(0, sample)
+  assert.deepEqual(picture.samples[0].anchor, sample.anchor)
+  assert.equal(sample.gapAfter, undefined)
 })

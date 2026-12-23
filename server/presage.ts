@@ -1,7 +1,7 @@
 export type PresageSample = {
   /** Capture time on the caller's timeline, in milliseconds (including pre-roll). */
   t: number
-  /** Capture-frame pixel coordinates, in SDK order (478 points for a full face). */
+  /** The adapter expects capture-frame pixel coordinates in dense SDK mesh order. */
   points: { x: number; y: number }[]
   stable: boolean
   /** Tracking restarted; don't compare this set with the preceding face. */

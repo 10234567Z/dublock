@@ -72,7 +72,7 @@ test('custom input accepts pre-roll immediately and matches batched landmark tim
 })
 
 test('ignores invalid input, dropped frames and empty packets; preserves reset without points', async () => {
-  const { sdk, push, close, samples, errors } = await setup()
+  const { sdk, push, close, samples, errors, summary } = await setup()
   assert.equal(push(rgba, 2, 2, 0), false)
   assert.equal(push(rgba, 3, 2, NaN), false)
   sdk.frameFailure = Code.kInvalidState
@@ -82,11 +82,18 @@ test('ignores invalid input, dropped frames and empty packets; preserves reset w
   assert.equal(push(rgba, 3, 2, 0), false)
   assert.equal(push(rgba, 3, 2, -1), false)
   assert.equal(push(rgba, 3, 2, 33), true)
-  const [a, b] = sdk.frames.map(frame => frame[5])
+  assert.equal(push(rgba, 3, 2, 66), true)
+  const [a, b, c] = sdk.frames.map(frame => frame[5])
   sdk.emit('frameSentThrough', false, a)
   sdk.metrics({}, b)
   sdk.metrics({ landmarks: [{ timestamp: a, value }, { timestamp: b, reset: true }] }, b)
-  assert.deepEqual(samples, [{ t: 33, points: [], stable: false, reset: true }])
+  sdk.metrics({ landmarks: [{ timestamp: c, value: [{ x: NaN, y: 2 }], stable: true }] }, c)
+  assert.deepEqual(samples, [
+    { t: 33, points: [], stable: false, reset: true },
+    { t: 66, points: [], stable: false, reset: false },
+  ])
+  assert.equal(summary().resets, 1)
+  assert.equal(summary().stable, 0)
   assert.deepEqual(errors, [])
   await close()
 })

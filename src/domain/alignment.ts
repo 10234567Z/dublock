@@ -25,6 +25,9 @@ function resample(samples: readonly LipSample[], duration: number): Trace {
     const a = frames[right - 1]
     const b = frames[right]
     if (!a && !b) return
+    // A failed observation or tracker reset is a hard boundary. Even a
+    // one-frame loss must break motion comparisons across the two segments.
+    if (a?.gapAfter || b?.gapBefore) return
     const interpolate = (key: keyof Point, [lo, hi]: number[]) => {
       const clamp = (v: number) => Math.min(hi, Math.max(lo, v))
       if (!a || !b || b.t - a.t > maxGap) {

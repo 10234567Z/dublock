@@ -10,6 +10,9 @@ export interface LipSample {
   contour: number[]
   /** Mouth placement for the picture overlay only. Scale as a fraction of frame width. */
   anchor?: { x: number; y: number; scale: number; roll: number }
+  /** Explicit tracking loss on either side, even across a very short interval. */
+  gapBefore?: boolean
+  gapAfter?: boolean
 }
 
 export type Sensor = 'presage' | 'mediapipe'
@@ -25,6 +28,7 @@ export interface TrackingLog {
     landmarks: number
     mapped: number
     stable: number
+    resets: number
     points: number
   }
 }

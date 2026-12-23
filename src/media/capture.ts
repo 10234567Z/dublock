@@ -1,5 +1,5 @@
 import type { LipSample } from '../domain/model.ts'
-import { sizeForTracking } from '../domain/geometry.ts'
+import { LipSeries, sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import { audible, type Shot } from './clip.ts'
 import { prepareMic, waitForMedia } from './mic.ts'
@@ -82,7 +82,8 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
   signal.addEventListener('abort', endDevices, { once: true })
   document.addEventListener('visibilitychange', left)
   window.addEventListener('pagehide', ended)
-  const state: Live = { ...initialLive, samples: [] }
+  const series = new LipSeries()
+  const state: Live = { ...initialLive, samples: series.samples }
   const render = (values: Partial<Live>) => {
     Object.assign(state, values)
     if (!signal.aborted) update({ ...state })
@@ -109,9 +110,9 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     let zero = Infinity, last = -Infinity, newest = -Infinity
     const recent: number[] = []
     tracker = await openTracker(shot.sensor, job, ({ t, sample }) => {
+      const time = t - zero
+      if (time >= 0 && time <= shot.duration) series.add(time, sample)
       if (sample) {
-        const time = t - zero
-        if (time >= 0 && time <= shot.duration) state.samples.push({ ...sample, t: time, anchor: undefined })
         if (t > newest) {
           last = t
           recent.push(t)
@@ -183,7 +184,8 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     endDevices()
     const log = await tracker.finish()
     if (pcm && !audible(pcm)) throw new Error('No audio detected. Check the microphone and record again.')
-    return { pcm, samples: state.samples.sort((a, b) => a.t - b.t), log }
+    if (!voice && !series.samples.length) throw new Error('No lip movement was tracked during the shot. Rehearse again in view.')
+    return { pcm, samples: series.samples, log }
   } catch (error) {
     throw signal.aborted ? signal.reason : safeMediaError(error, voice)
   } finally {

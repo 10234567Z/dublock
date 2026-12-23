@@ -49,7 +49,7 @@ export async function startSession(
   let failure: string | undefined
   let closing: Promise<void> | undefined
   let draining = false
-  const stats = { accepted: 0, dropped: 0, landmarks: 0, mapped: 0, stable: 0, points: 0 }
+  const stats = { accepted: 0, dropped: 0, landmarks: 0, mapped: 0, stable: 0, resets: 0, points: 0 }
 
   async function release() {
     try {
@@ -102,10 +102,12 @@ export async function startSession(
           if (t === undefined) continue
           pending.delete(us)
           stats.mapped++
-          const points = (set.value ?? []).map(({ x, y }) => ({ x: x!, y: y! }))
+          let points = (set.value ?? []).map(({ x, y }) => ({ x: x!, y: y! }))
           stats.points = Math.max(stats.points, points.length)
-          if (points.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) continue
-          if (!points.length && !set.reset) continue
+          // A mapped set with missing coordinates still marks a gap. The
+          // browser needs that boundary even when no lip geometry survives.
+          if (points.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) points = []
+          if (set.reset) stats.resets++
           if (set.stable && !set.reset && points.length) stats.stable++
           onSample({ t, points, stable: !!set.stable && points.length > 0, reset: !!set.reset })
         }

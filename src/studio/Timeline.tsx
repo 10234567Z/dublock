@@ -10,7 +10,7 @@ function trace(samples: LipSample[], duration: number, shift: number, ceiling: n
   return samples.map(p => {
     const x = (p.t + shift) / duration * 1000
     const y = 56 - Math.min(p.open / ceiling, 1) * 48
-    const cmd = p.t - last > 120 ? 'M' : 'L'
+    const cmd = p.gapBefore || p.t - last > 120 ? 'M' : 'L'
     last = p.t
     return `${cmd}${x.toFixed(2)} ${y.toFixed(2)}`
   }).join('')

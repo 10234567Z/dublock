@@ -6,7 +6,7 @@ const inner = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 
 const indices = [...outer, ...inner]
 export const outerLength = outer.length * 2
 
-/** Both trackers use the 478-point mesh. Input must be in square pixels;
+/** Expect a dense mesh with compatible eye and lip indices. Input must be in square pixels;
  * consuming normalized x,y directly would change opening with aspect ratio.
  * Return only the two lip rings and two ratios. Never retain a whole mesh. */
 export function lips(points: readonly Point[], width: number, height: number, t: number): LipSample | null {
@@ -39,6 +39,32 @@ export function lips(points: readonly Point[], width: number, height: number, t:
   return { t, open, width: w, contour, anchor }
 }
 
+/** Keep gaps separate from observations: a reset carries a time but no shape.
+ * Some SDK packets arrive out of order, including during the final drain. */
+export class LipSeries {
+  readonly samples: LipSample[] = []
+  private entries: { t: number; point: LipSample | null }[] = []
+  private readonly keepPlacement: boolean
+
+  constructor(keepPlacement = false) { this.keepPlacement = keepPlacement }
+
+  add(t: number, reading: LipSample | null) {
+    const entries = this.entries
+    const index = entries.findLastIndex(e => e.t <= t) + 1
+    if (!Number.isFinite(t) || entries[index - 1]?.t === t) return
+    const point = reading && { ...reading, t, anchor: this.keepPlacement ? reading.anchor : undefined }
+    entries.splice(index, 0, { t, point })
+    if (point) this.samples.splice(this.samples.findLastIndex(s => s.t < t) + 1, 0, point)
+    // Only the inserted point and its immediate neighbours can change.
+    for (let i = index - 1; i <= index + 1; i++) {
+      const observed = entries[i]?.point
+      if (!observed) continue
+      observed.gapBefore = entries[i - 1]?.point === null
+      observed.gapAfter = entries[i + 1]?.point === null
+    }
+  }
+}
+
 /** Clip-clock nearest measured observation. A stale face must disappear. */
 export function sampleAt(samples: readonly LipSample[], t: number, tolerance = 68): LipSample | null {
   let a = 0, b = samples.length
@@ -48,6 +74,7 @@ export function sampleAt(samples: readonly LipSample[], t: number, tolerance = 6
     else b = mid
   }
   const before = samples[a - 1], after = samples[a]
+  if (after?.t !== t && (before?.gapAfter || after?.gapBefore)) return null
   const sample = before && (!after || t - before.t < after.t - t) ? before : after
   return sample && Math.abs(sample.t - t) <= tolerance ? sample : null
 }

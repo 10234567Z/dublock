@@ -37,7 +37,7 @@ The run included 32 speakers. Of 887 candidate pairs, 15 failed the tracking che
 
 Even among matches, 50 adjustments increased the mean absolute error (MAE) and 25 pairs had more than 80 ms of residual error. Those counts can overlap. In 13 pairs, at least one evaluated word began at or after 1,600 ms. These pairs remain in the results; their timing error includes extrapolation beyond the observed opening.
 
-Run environment: Node.js 26.15.1, Python 3.14, NumPy 2.4.3. SHA-256 of the evaluated `src/domain/alignment.ts`: `9aa82a5a4d51547aba8121ff9c4e60a46904c8b97e921a46899a9271f39784db`.
+Run environment: Node.js 26.15.1, Python 3.14, NumPy 2.4.3. SHA-256 of the evaluated `src/domain/alignment.ts`: `099f580fd5c7e709e69568e44182d5ba8f24cad5f486b4865bc01944c6847c30`.
 
 ## Scope
 
