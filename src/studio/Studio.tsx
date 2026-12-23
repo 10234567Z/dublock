@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, Camera, ChevronLeft, Download, FileVideo2, LockKeyhole, Mic, MicOff,
+  BookOpen, Camera, ChevronLeft, ChevronRight, Download, FileVideo2, LockKeyhole, Mic, MicOff,
   Pause, Play, ScanFace, SkipBack, Square, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
@@ -12,14 +12,14 @@ import { usePlayback } from '../media/usePlayback'
 import { ExampleCredit, Guide, Privacy } from '../ui/Info'
 import { Brand, download, Notice, Progress } from '../ui/shared'
 import { useJob } from '../ui/useJob'
-import { Clear, Export, Permission, type Method } from './Prompts'
+import { Clear, Export, Inspector, Permission, type Method } from './Prompts'
 import { Focus } from './Focus'
 import { Review, verdictLabel } from './Review'
 import { Scope } from './Scope'
 import { Timeline } from './Timeline'
 import './studio.css'
 
-type Page = Method | 'guide' | 'privacy' | 'leave' | 'delete' | 'export'
+type Page = Method | 'guide' | 'privacy' | 'leave' | 'delete' | 'export' | 'inspector'
 type CaptureState = { live: Live; voice: boolean }
 
 function announcement({ live, voice }: CaptureState) {
@@ -99,12 +99,12 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
     setRecord({ voice, live: initialLive })
     void run(async job => {
       try {
-        const { pcm, samples } = await capture({
+        const { pcm, samples, log } = await capture({
           shot, picture: play.video.current!, camera: camera.current!, job, voice,
           update: live => setRecord({ live, voice }),
         })
         job.signal.throwIfAborted()
-        install(makeTake(shot.samples, shot.duration, ++counter.current, method, samples, pcm))
+        install(makeTake(shot.samples, shot.duration, ++counter.current, method, samples, pcm, log))
       } finally {
         setRecord(undefined)
         play.seek(0)
@@ -116,7 +116,7 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
       const progress = (n: number) => showProgress('Measuring the new take', n)
       progress(0)
       const { shot: reading, pcm } = await readClip(file, { voice: true, sensor: shot.sensor, job, progress })
-      install(makeTake(shot.samples, shot.duration, ++counter.current, 'file', reading.samples, pcm))
+      install(makeTake(shot.samples, shot.duration, ++counter.current, 'file', reading.samples, pcm, reading.log))
     })
   }
   function save(format: 'mp4' | 'wav') {
@@ -152,7 +152,10 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
     <main className="workspace">
       <span className="sr-only" aria-live="polite" aria-atomic="true">{record && announcement(record)}</span>
       <div className="workbar">
-        <div><ScanFace /><b>{sensor}</b><span className="work-date">{live ? 'Camera session' : `${shot.samples.length} picture samples`}</span></div>
+        {live ? <div><ScanFace /><b>{sensor}</b><span className="work-date">Camera session</span></div> :
+          <button onClick={() => show('inspector')} aria-label="Tracking details" title="See tracking details">
+            <ScanFace /><b>{sensor}</b><span className="work-date">{shot.samples.length} picture samples</span><ChevronRight />
+          </button>}
         {live ? <button className="cancel-top" onClick={cancel}><Square /> Stop capture</button>
           : <button className="clear-btn" onClick={() => show('leave')}><X /> End session</button>}
       </div>
@@ -241,6 +244,7 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
     {error && <Notice message={error} clear={() => setError('')} />}
     {saved && <div role="status" className="saved"><Download /> Download started · {saved}</div>}
     {page === 'privacy' && <Privacy close={close} />}
+    {page === 'inspector' && <Inspector shot={shot} take={take} close={close} />}
     {page === 'guide' && <Guide close={close} />}
     {page === 'export' && take && <Export take={take} duration={shot.duration} save={save} close={close} />}
     {page === 'delete' && take && <Clear single={take.id} clear={remove} close={close} />}

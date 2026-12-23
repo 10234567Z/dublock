@@ -95,16 +95,21 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     const canvas = document.createElement('canvas')
     Object.assign(canvas, sizeForTracking(camera.videoWidth, camera.videoHeight))
     const ctx = canvas.getContext('2d', { willReadFrequently: shot.sensor === 'presage' })!
-    let zero = Infinity, last = -Infinity
+    let zero = Infinity, last = -Infinity, newest = -Infinity
     const recent: number[] = []
     tracker = await openTracker(shot.sensor, job, ({ t, sample }) => {
       if (sample) {
         const time = t - zero
         if (time >= 0 && time <= shot.duration) state.samples.push({ ...sample, t: time, anchor: undefined })
-        last = t
-        recent.push(t)
+        if (t > newest) {
+          last = t
+          recent.push(t)
+        }
       }
-      state.current = sample
+      if (t > newest) {
+        newest = t
+        state.current = sample
+      }
     })
     const start = performance.now()
     let previous = -Infinity
@@ -152,9 +157,9 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     render({ phase: 'finish', time: shot.duration })
     const pcm = await mic?.stop(shot.duration)
     endDevices()
-    await tracker.finish()
+    const log = await tracker.finish()
     if (pcm && !audible(pcm)) throw new Error('No audio detected. Check the microphone and record again.')
-    return { pcm, samples: state.samples.sort((a, b) => a.t - b.t) }
+    return { pcm, samples: state.samples.sort((a, b) => a.t - b.t), log }
   } catch (error) {
     throw signal.aborted ? signal.reason : safeMediaError(error, voice)
   } finally {

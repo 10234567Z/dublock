@@ -190,6 +190,8 @@ body:has(.studio) { background: #141614 }
 .studio-foot, .studio-foot .credit { color: #a2aa9d; font-size: .725rem; font-weight: 540 }
 .devices { gap: 8px; font-size: .87rem; font-weight: 740; padding: 12px 15px; background: #efeee7; border-radius: 10px; margin-bottom: 16px }
 .devices span { color: #71766b; margin-inline: 4px }
+.counters dl { display: grid; grid-template-columns: 1fr auto; gap: 5px; margin: 5px 0 18px; font-size: .845rem }
+.counters dd { font: 500 .81rem/1.6 var(--mono); text-align: right; margin: 0 }
 .sheet-actions { gap: 10px; margin-top: 20px; flex-wrap: wrap }
 .sheet-actions .btn { flex: 1; padding: 0 15px }
 .saved {

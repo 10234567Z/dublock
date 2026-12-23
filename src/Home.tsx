@@ -76,7 +76,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
         const { shot: reading, pcm } = await readClip(second, {
           voice: true, sensor, job, progress: f => show('Comparing the filmed take · 2/2', 0.5 + f / 2),
         })
-        first = makeTake(shot.samples, shot.duration, 1, 'file', reading.samples, pcm)
+        first = makeTake(shot.samples, shot.duration, 1, 'file', reading.samples, pcm, reading.log)
       }
       job.signal.throwIfAborted()
       start({ shot, first, example })

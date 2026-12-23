@@ -1,5 +1,5 @@
 import type { InputAudioTrack } from 'mediabunny'
-import type { LipSample, PcmTake, Sensor } from '../domain/model.ts'
+import type { LipSample, PcmTake, Sensor, TrackingLog } from '../domain/model.ts'
 import { sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait } from '../tracking/tracker.ts'
 
@@ -11,6 +11,7 @@ export type Shot = {
   duration: number
   sensor: Sensor
   samples: LipSample[]
+  log: TrackingLog
 }
 
 type Options = {
@@ -78,6 +79,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
     const tracker = await openTracker(sensor, job, ({ sample }) => {
       if (sample) samples.push(voice ? { ...sample, anchor: undefined } : sample)
     })
+    let log: TrackingLog
     try {
       let origin = 0, next = 0
       for await (const { canvas, timestamp } of sink.canvases(start, end)) {
@@ -88,11 +90,14 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
         next = Math.floor(t * 0.03 + 0.003 + 1) / 0.03
         origin ||= performance.now() - t
         const delay = origin + t - performance.now()
-        if (sensor === 'presage' && delay > 1) await wait(delay, signal)
+        if (sensor === 'presage') {
+          if (delay > 1) await wait(delay, signal)
+          else if (delay < -45) origin -= delay // avoid a burst of late submissions
+        }
         await tracker.frame(canvas, Math.max(0, t))
         progress(Math.min(0.99, t / duration))
       }
-      await tracker.finish()
+      log = await tracker.finish()
     } finally {
       tracker.dispose()
     }
@@ -102,7 +107,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       throw new Error('No clear mouth found. Use one well-lit face looking toward the camera.')
     }
     progress(1)
-    return { shot: { file, width, height, start, duration, sensor, samples } satisfies Shot, pcm }
+    return { shot: { file, width, height, start, duration, sensor, samples, log } satisfies Shot, pcm }
   } finally {
     input.dispose()
   }

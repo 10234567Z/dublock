@@ -1,5 +1,5 @@
 import { align } from './alignment.ts'
-import type { LipSample, Match, PcmTake } from './model.ts'
+import type { LipSample, Match, PcmTake, TrackingLog } from './model.ts'
 
 export interface Take {
   id: number
@@ -9,14 +9,15 @@ export interface Take {
   match: Match
   edit: number
   adjusted: boolean
+  log?: TrackingLog
 }
 
 export function makeTake(
   reference: LipSample[], duration: number, id: number,
-  source: Take['source'], samples: LipSample[], pcm?: PcmTake,
+  source: Take['source'], samples: LipSample[], pcm?: PcmTake, log?: TrackingLog,
 ): Take {
   const match = align(reference, samples, duration)
-  return { id, source, samples, pcm, match, edit: match.shiftMs, adjusted: false }
+  return { id, source, samples, pcm, match, edit: match.shiftMs, adjusted: false, log }
 }
 
 export const activeShift = (take?: Take) => take?.adjusted ? take.edit : 0
