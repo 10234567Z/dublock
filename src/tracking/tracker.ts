@@ -3,7 +3,7 @@ import { pack, type Reading, type Update } from './wire.ts'
 
 export type Frame = HTMLCanvasElement | OffscreenCanvas
 export type Tracker = Awaited<ReturnType<typeof openTracker>>
-const loopback = ['127.0.0.1', 'localhost'].includes(location.hostname)
+const loopback = import.meta.env.BASE_URL === '/' && ['127.0.0.1', 'localhost'].includes(location.hostname)
 
 /** A public static build must never probe services running on a visitor's computer. */
 export async function configured() {

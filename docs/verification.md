@@ -21,6 +21,9 @@ Run `npm test` to check timing, ambiguity, gaps, geometry, audio placement, expo
 | `FFMPEG=/path/to/ffmpeg npm run test:ui` | Same files, plus Chromium file-backed camera and mic | Rehearsal, recording, cancellation and device teardown with prerecorded inputs |
 | `FFMPEG=/path/to/ffmpeg npm test` | Generated codec test patterns | Compressed H.264 and VP9 packet preservation and timed AAC replacement |
 | `npm run test:presage` | Licensed MP4s and **your key** | Real SDK authentication, landmark callbacks and usable motion for both files; may use credits |
+| `npm run build:pages` followed by `npm run test:pages` | Static build served at `/dublock/` | Film seeking and captions, the studio link, example analysis, encoder and picture packet identity, with no Node bridge |
+
+The project site is served from the root of this repository’s `gh-pages` branch. The build for it is `dist-pages/dublock/`, separate from the local SDK build in `dist/`. `npm run test:pages -- --live` runs the static checks against the published site. It fetches public assets and uses the bundled example only.
 
 ## 2. Verify the camera in person
 
