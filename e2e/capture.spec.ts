@@ -19,6 +19,7 @@ test('camera and mic lifecycle with prerecorded device inputs', async ({ baseURL
       return stream?.getTracks().map(t => t.kind).sort() ?? []
     })
     for (const voice of [false, true]) {
+      await page.setViewportSize(voice ? { width: 1366, height: 850 } : { width: 320, height: 568 })
       await button(page, voice ? 'Record take' : 'Rehearse').click()
       const enable = button(page, voice ? 'Enable camera & mic' : 'Enable camera')
       await expect(enable).toBeDisabled()
@@ -26,6 +27,8 @@ test('camera and mic lifecycle with prerecorded device inputs', async ({ baseURL
       await page.getByRole('checkbox').check()
       await enable.click()
       await expect(page.locator('.count')).toBeVisible()
+      await expect(page.locator('.camera-preview')).toBeInViewport({ ratio: 1 })
+      await expect(button(page, 'Stop capture')).toBeInViewport({ ratio: 1 })
       expect(await tracks()).toEqual(voice ? ['audio', 'video'] : ['video'])
       await expect(page.locator('.on-picture path')).toHaveCount(2)
       await expect(page.locator('.review')).toBeVisible()

@@ -321,6 +321,12 @@ body:has(.studio) { background: #141614 }
   .workbar div { gap: 5px }
   .work-date::before { margin-right: 5px }
 }
+@media (max-width: 740px) and (min-height: 480px) {
+  .studio-grid:has(.review:focus-within, .picture:focus-within) .picture {
+    position: sticky; top: 4px; z-index: 2; box-shadow: 0 5px 12px #0006
+  }
+  .review :is(button,input) { scroll-margin-top: calc(min(46svh, 60vw) + 65px) }
+}
 @media (forced-colors: active) {
   .on-picture, .scope-view, .lanes { forced-color-adjust: none }
   .scope-view { background: #141714 }

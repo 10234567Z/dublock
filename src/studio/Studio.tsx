@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookOpen, Camera, ChevronLeft, ChevronRight, Download, FileVideo2, LockKeyhole, Mic, MicOff,
   Pause, Play, ScanFace, ScanLine, SkipBack, Square, StepBack, StepForward, Trash2, X, ZoomIn, ZoomOut,
@@ -51,6 +51,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const picker = useRef<HTMLInputElement>(null)
   const line = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLVideoElement>(null)
+  const stop = useRef<HTMLButtonElement>(null)
   const counter = useRef(takes[0]?.id ?? 0)
   const { run, progress, cancel, error, setError } = useJob()
   const take = takes.find(t => t.id === selected)
@@ -61,6 +62,15 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const locked = !!(record || progress || page)
   const sensor = shot.sensor === 'presage' ? 'SmartSpectra' : 'MediaPipe'
   const close = () => setPage(undefined)
+  const capturing = !!record
+  useLayoutEffect(() => {
+    if (!capturing) return
+    // A performer may have scrolled past the picture to request the camera.
+    // Bring back the preview and count once, before showing live feedback.
+    stop.current?.focus({ preventScroll: true })
+    const bar = stop.current?.parentElement
+    if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' })
+  }, [capturing])
   useEffect(() => {
     // On entry or when the invoking control disappeared (e.g. the last take).
     if (!locked && document.activeElement === document.body) studio.current?.focus({ preventScroll: true })
@@ -187,7 +197,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
           <button onClick={() => show('inspector')} aria-label="Tracking details" title="See tracking details">
             <ScanFace /><b>{sensor}</b><span className="work-date">{shot.samples.length} picture samples</span><ChevronRight />
           </button>}
-        {live ? <button className="cancel-top" onClick={cancel} aria-keyshortcuts="Escape" title="Stop capture (Esc)"><Square /> Stop capture</button>
+        {live ? <button ref={stop} className="cancel-top" onClick={cancel} aria-keyshortcuts="Escape" title="Stop capture (Esc)"><Square /> Stop capture</button>
           : <button className="clear-btn" onClick={() => show('leave')}><X /> End session</button>}
       </div>
       <div className="studio-grid">
