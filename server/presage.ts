@@ -1,0 +1,24 @@
+export type PresageSample = {
+  /** Capture time on the caller's timeline, in milliseconds (including pre-roll). */
+  t: number
+  /** Capture-frame pixel coordinates, in SDK order (478 points for a full face). */
+  points: { x: number; y: number }[]
+  stable: boolean
+  /** Tracking restarted; don't compare this set with the preceding face. */
+  reset: boolean
+}
+
+/** One capture per worker. Await close before replacing the native session. */
+export async function openPresage(
+  apiKey: string,
+  onSample: (event: PresageSample) => void,
+  onError: (message: string) => void,
+) {
+  if (!apiKey.trim()) throw new Error('A Presage API key is required.')
+
+  // Keep native loading in the capture process and paths out of IPC errors.
+  const { createSession, startSession } = await import('./presage/session.ts').catch(() => {
+    throw new Error('Could not load SmartSpectra. Check the installed native runtime and platform.')
+  })
+  return startSession(createSession(apiKey.trim()), onSample, onError)
+}

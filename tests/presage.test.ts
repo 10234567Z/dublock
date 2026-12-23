@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { PixelFormat, SmartSpectraErrorCode as Code, SmartSpectraSDK } from '@smartspectra/node-sdk'
+import { Metrics } from '@smartspectra/node-sdk/messages'
+import { openPresage, type PresageSample } from '../server/presage.ts'
+import { startSession } from '../server/presage/session.ts'
+
+// Use the binding's real listener dispatch and protobuf codec. Never create a
+// native session: the constructor is lazy and all native operations are replaced.
+class TestSession extends SmartSpectraSDK {
+  calls: string[] = []
+  frames: Parameters<SmartSpectraSDK['sendFrame']>[] = []
+  startFailure?: number
+  frameFailure?: number
+
+  override useCustomInput() {
+    this.calls.push('custom')
+    return super.useCustomInput()
+  }
+  override start() {
+    this.calls.push('start')
+    if (this.startFailure) throw Object.assign(new Error('private context'), { code: this.startFailure })
+  }
+  override sendFrame(...args: Parameters<SmartSpectraSDK['sendFrame']>) {
+    if (this.frameFailure) throw { code: this.frameFailure, message: 'private context' }
+    this.frames.push(args)
+    return true
+  }
+  override async stopAsync() { this.calls.push('stop') }
+  override async destroy() { this.calls.push('destroy') }
+  emit(...args: unknown[]) {
+    (this as unknown as { _emit(...args: unknown[]): void })._emit(...args)
+  }
+  metrics(face: Parameters<typeof Metrics.encode>[0]['face'], us: number) {
+    this.emit('metrics', Buffer.from(Metrics.encode({ face }).finish()), us)
+  }
+}
+
+const rgba = new Uint8Array(24)
+const value = [{ x: 0.25, y: 0 }, { x: 100, y: 25 }]
+
+async function setup() {
+  const sdk = new TestSession()
+  const samples: PresageSample[] = []
+  const errors: string[] = []
+  const session = await startSession(sdk, s => samples.push(s), e => errors.push(e))
+  return { ...session, sdk, samples, errors }
+}
+
+test('custom input accepts pre-roll immediately and matches batched landmark timestamps', async () => {
+  const { sdk, push, close, samples } = await setup()
+  assert.deepEqual(sdk.calls, ['custom', 'start'])
+  const before = Date.now() * 1000
+  for (const t of [-33.3333, 0, 33.3333]) assert.equal(push(rgba, 3, 2, t), true)
+  const [a, b, c] = sdk.frames.map(frame => frame[5])
+  assert.ok(a >= before && a <= Date.now() * 1000)
+  assert.deepEqual(sdk.frames[0], [rgba, 3, 2, 12, PixelFormat.kRGBA, a])
+  assert.deepEqual([b - a, c - b], [33333, 33333])
+  sdk.metrics({ landmarks: [
+    { timestamp: a, value, stable: true },
+    { timestamp: b, value, stable: false, reset: true },
+    { timestamp: b + 1, value, stable: true },
+  ] }, c)
+  sdk.metrics({ landmarks: [{ timestamp: a, value }] }, c)
+  sdk.metrics({ landmarks: [{ value, stable: true, reset: true }] }, c)
+  assert.deepEqual(samples, [
+    { t: -33.3333, points: value, stable: true, reset: false },
+    { t: 0, points: value, stable: false, reset: true },
+    { t: 33.3333, points: value, stable: true, reset: true },
+  ])
+  await close()
+})
+
+test('ignores invalid input, dropped frames and empty packets; preserves reset without points', async () => {
+  const { sdk, push, close, samples, errors } = await setup()
+  assert.equal(push(rgba, 2, 2, 0), false)
+  assert.equal(push(rgba, 3, 2, NaN), false)
+  sdk.frameFailure = Code.kInvalidState
+  assert.equal(push(rgba, 3, 2, -1), false)
+  sdk.frameFailure = undefined
+  assert.equal(push(rgba, 3, 2, 0), true)
+  assert.equal(push(rgba, 3, 2, 0), false)
+  assert.equal(push(rgba, 3, 2, -1), false)
+  assert.equal(push(rgba, 3, 2, 33), true)
+  const [a, b] = sdk.frames.map(frame => frame[5])
+  sdk.emit('frameSentThrough', false, a)
+  sdk.metrics({}, b)
+  sdk.metrics({ landmarks: [{ timestamp: a, value }, { timestamp: b, reset: true }] }, b)
+  assert.deepEqual(samples, [{ t: 33, points: [], stable: false, reset: true }])
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('missing key and startup authentication errors reject safely and release before retry', async () => {
+  await assert.rejects(openPresage(' ', () => assert.fail(), assert.fail), /key is required/)
+  const sdk = new TestSession()
+  sdk.startFailure = Code.kAuthenticationFailed
+  await assert.rejects(startSession(sdk, () => assert.fail(), assert.fail), {
+    message: 'Presage authentication failed. Check your API key.',
+  })
+  assert.deepEqual(sdk.calls, ['custom', 'start', 'stop', 'destroy'])
+})
+
+test('an error callback during start rejects once and destroys even if stop fails', async () => {
+  const sdk = new TestSession()
+  sdk.start = () => sdk.emit('error', Code.kCreditExhausted, 'private context', false)
+  sdk.stopAsync = async () => { throw new Error('private context') }
+  const errors: string[] = []
+  await assert.rejects(startSession(sdk, () => assert.fail(), e => errors.push(e)), {
+    message: 'Your Presage account is out of credits.',
+  })
+  assert.deepEqual(errors, [])
+  assert.deepEqual(sdk.calls, ['custom', 'destroy'])
+})
+
+test('runtime authorization failure reports once, stops input and shares teardown', async () => {
+  const { sdk, push, close, samples, errors } = await setup()
+  push(rgba, 3, 2, 0)
+  sdk.emit('error', Code.kMetricNotAuthorized, 'private context', false)
+  sdk.emit('error', Code.kProcessingFailed, 'private context', false)
+  sdk.metrics({ landmarks: [{ value }] }, sdk.frames[0][5])
+  assert.equal(push(rgba, 3, 2, 33), false)
+  await Promise.all([close(), close()])
+  assert.deepEqual(samples, [])
+  assert.deepEqual(errors, ['This Presage key does not have access to face landmarks.'])
+  assert.deepEqual(sdk.calls, ['custom', 'start', 'stop', 'destroy'])
+})
+
+test('a rejected timestamp gap requires a new capture', async () => {
+  const { sdk, push, close, errors } = await setup()
+  sdk.frameFailure = Code.kTimestampGap
+  assert.equal(push(rgba, 3, 2, 1000), false)
+  assert.deepEqual(errors, ['Camera feed interrupted. Restart capture.'])
+  await close()
+})
