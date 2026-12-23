@@ -1,0 +1,39 @@
+{
+  "name": "dublock",
+  "version": "0.1.0",
+  "description": "Match a new dialogue take to a silent shot with live lip timing.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "tsx server/index.ts --dev",
+    "build": "npm run check && vite build",
+    "start": "tsx server/index.ts",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:ui": "playwright test"
+  },
+  "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
+    "@mediapipe/tasks-vision": "0.10.35",
+    "@smartspectra/node-sdk": "3.5.0",
+    "lucide-react": "^0.577.0",
+    "mediabunny": "1.66.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "^4.21.0",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.12.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "~6.0.3",
+    "vite": "8.4.5"
+  }
+}
