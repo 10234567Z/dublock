@@ -1,0 +1,24 @@
+DubLock / two readings of the same line
+
+Madina Abdrakhmanova, Askat Kuzdeuov, Sheikh Jarju, Yerbolat Khassanov,
+Michael Lewis and Huseyin Atakan Varol. ISSAI SpeakingFaces Dataset (2020),
+Nazarbayev University. https://doi.org/10.48333/smgd-yj77
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+https://issai.nu.edu.kz/download-speaking-faces/
+https://doi.org/10.3390/s21103465
+
+Source: https://huggingface.co/datasets/issai/Speaking_Faces/tree/a0721edd353d5fe630c80a573cfbf23ea001c33d/image_audio
+line: subject 129, command 153; trials 1 and 2, positions 1 and 2.
+pace: subject 111, command 142; trials 1 and 2, position 2.
+
+Each pair contains different performances captured on separate days. These
+are published research recordings. The speakers are not associated with
+DubLock. ISSAI describes signed consent and public sharing of the data.
+
+Changes: RGB frames encoded at the corpus rate of 28 fps. Presentation
+times are reconstructed from frame numbers. Trial 1 has no audio track.
+Trial 2 uses microphone 1 with a fixed 5 dB gain and AAC encoding. For
+"line", 18 frames of room lead-in were cut from both recordings equally.
+No timing shift, speech synthesis or facial editing in the input examples.
+When demonstrating a DubLock export, the picture comes from trial 1 and
+the voice from trial 2 with the chosen timing adjustment.
