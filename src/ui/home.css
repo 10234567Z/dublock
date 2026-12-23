@@ -17,11 +17,11 @@
 .eyebrow { gap: 10px; color: #51554e; letter-spacing: .12em; font-size: 11px }
 .eyebrow span { width: 21px; height: 2px; background: var(--accent) }
 .intro h1 {
-  margin: 26px 0 24px -5px; letter-spacing: -.083em; font-size: clamp(56px, 6.17vw, 102px);
+  margin: 26px 0 24px -5px; letter-spacing: -.064em; font-size: clamp(55px, 6.11vw, 100px);
   line-height: 1.05; font-weight: 770;
 }
 .intro h1 em {
-  font: italic 400 1.23em/.98 'Instrument Serif', Georgia, serif; letter-spacing: -.047em; color: #e04a25;
+  font: italic 400 1.23em/.98 'Instrument Serif', Georgia, serif; letter-spacing: -.035em; color: #df4821;
 }
 .intro p { color: #535750; font-size: clamp(16px, 1.3vw, 20px); max-width: 425px; line-height: 1.63; letter-spacing: -.018em }
 .hero-actions { gap: 12px; margin-top: 32px; flex-wrap: wrap }
@@ -86,6 +86,11 @@
   .deck { border-radius: 19px; padding-inline: 16px; padding-bottom: 16px }
   .deck-track { gap: 13px; height: 65px }
   .deck-top { height: 43px }
+}
+@media(min-width: 881px) and (max-height: 790px) {
+  .home-head { height: 74px }
+  .home-foot { min-height: 59px }
+  .hero { padding-block: 38px }
 }
 @media(max-width: 880px) {
   .home-head { height: 76px }

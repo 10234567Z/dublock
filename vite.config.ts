@@ -8,6 +8,6 @@ export default defineConfig({
   build: {
     target: 'es2023',
     // The optional AAC encoder carries a WASM binary. It loads on export only.
-    chunkSizeWarningLimit: 950,
+    chunkSizeWarningLimit: 1150,
   },
 })

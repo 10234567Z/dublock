@@ -63,7 +63,7 @@ export function Preview({ open }: { open: () => void }) {
         <span><i /> Sync test</span>
         <span>01 &nbsp; / &nbsp; {clock(preview.duration)} s</span>
       </div>
-      <button type="button" className="monitor" onClick={toggle} aria-label={action}>
+      <button type="button" className="monitor" onClick={toggle} aria-label={`${action} in monitor`}>
         <Print />
         <video ref={ref} playsInline preload="none" className={view === 'poster' ? 'out' : ''}
           onPlaying={() => setView('playing')} onPause={() => setView('paused')}
