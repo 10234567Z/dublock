@@ -18,7 +18,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:ui": "playwright test",
     "test:pages": "tsx e2e/pages.ts",
-    "test:presage": "playwright test -c playwright.native.ts"
+    "test:presage": "playwright test -c playwright.native.ts",
+    "test:presage:rehearsal": "playwright test -c playwright.rehearsal.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

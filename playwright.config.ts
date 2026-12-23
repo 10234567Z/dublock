@@ -5,7 +5,7 @@ const baseURL = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: 'presage.spec.ts',
+  testIgnore: 'presage*.spec.ts',
   timeout: 85000,
   expect: { timeout: 16000 },
   workers: 1,

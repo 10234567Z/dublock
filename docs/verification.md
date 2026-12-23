@@ -23,7 +23,10 @@ Run `npm test` to check timing, ambiguity, gaps, geometry, audio placement, expo
 | `FFMPEG=/path/to/ffmpeg npm run test:ui` | Same files, plus Chromium file-backed camera and mic | Silent reference, rehearsal, recording, cancellation, export and device teardown with prerecorded inputs |
 | `FFMPEG=/path/to/ffmpeg npm test` | Licensed footage and generated codec test patterns | Camera video encoding and seeking, H.264 and VP9 packet preservation and timed AAC replacement |
 | `npm run test:presage` | Licensed MP4s and **your key** | Real SDK authentication, landmark callbacks and usable motion for both files; may use credits |
+| `FFMPEG=/path/to/ffmpeg npm run test:presage:rehearsal` | One licensed picture and a **prerecorded** camera input, **your key** | Exercises the SDK through the camera path, checks on-screen feedback, in-shot delivery and device release; may use credits |
 | `npm run build:pages` followed by `npm run test:pages` | Static build served at `/dublock/` | Film seeking and captions, the studio link, example analysis, encoder and picture packet identity, with no Node bridge |
+
+The two `test:presage` commands are independent opt-ins. Each needs `npm run build`, Playwright Chromium, a configured key with `FACE_LANDMARKS` access, the installed 3.5.0 native runtime and a free local port 4272. **Budget two potentially billable SDK sessions per command.** Neither requests your physical devices. The second uses FFmpeg to feed the licensed second reading to Chromium, checks for usable lips while the picture is playing and prints aggregate timing counts. This tests the camera code path. Only an in-person run can establish a live response to a performer.
 
 The project site is served from the root of this repository’s `gh-pages` branch. The build for it is `dist-pages/dublock/`, separate from the local SDK build in `dist/`. `npm run test:pages -- --live` runs the static checks against the published site. It fetches public assets and uses the bundled example only.
 

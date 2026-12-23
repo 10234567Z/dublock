@@ -82,7 +82,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Set `FFMPEG` to an FFmpeg executable to include the browser codec round trip and recorded-device tests. Regular browser tests disable the SDK key. **`npm run test:presage`** explicitly starts authenticated, potentially billable sessions on the two licensed files. It needs a key and a production build. It does not request a camera.
+Set `FFMPEG` to an FFmpeg executable to include the browser codec round trip and recorded-device tests. Regular browser tests disable the SDK key. Two [separate SDK checks](docs/verification.md#1-reproduce-the-timing-decision) each use a key, a production build and up to two potentially billable sessions. `npm run test:presage` measures the two licensed files. `npm run test:presage:rehearsal` also needs `FFMPEG` and feeds the second file through Chromium’s camera path. Neither verifies a physical camera.
 
 ## Credits
 
