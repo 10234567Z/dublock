@@ -28,6 +28,8 @@
 .hero-actions .btn { height: 52px; font-size: .96875rem; padding: 0 25px; gap: 11px }
 .format { color: var(--sub); font-size: .8rem; margin: 15px 0 0 1px }
 .format span { margin-inline: 4px }
+.film-link { margin-top: 9px; min-height: 32px; font-size: .85rem; gap: 7px }
+.film-link svg { width: 17px; height: 17px }
 .native-ready { margin-top: 16px; font-size: .82rem; gap: 8px; font-weight: 700 }
 .home-foot { min-height: 74px; gap: 16px; border-top: 1px solid var(--rule); font-size: .8125rem; font-weight: 600; color: #62655d }
 .home-foot a, .home-foot div { gap: 8px; text-decoration: none }
@@ -120,6 +122,7 @@
   .hero-actions { gap: 9px; margin-top: 24px; flex-wrap: nowrap }
   .hero-actions .btn { flex: 1; margin: 0; font-size: .86rem; height: 47px; padding: 0 9px; gap: 8px }
   .format { font-size: .735rem; margin-top: 12px }
+  .film-link { margin-top: 5px; font-size: .8rem }
   .deck { padding: 0 12px 12px; border-radius: 16px }
   .deck-top { font-size: 10px; height: 52px }
   .deck-top span { gap: 5px }

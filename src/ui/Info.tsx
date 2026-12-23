@@ -19,8 +19,10 @@ export function Privacy({ close }: { close: () => void }) {
       <p>For adults 18+ only. Use one visible performer who agrees to the recording, lip analysis and intended edit.
         Camera access starts only after confirmation. Silent rehearsal never requests the mic. Stop, leave the tab or finish the line to release devices.</p>
       <h3><LockKeyhole /> What stays here</h3>
-      <p>DubLock holds your shot, lip movement, cue text and replacement audio in memory. It discards camera frames after tracking and never saves a camera movie.
-        It reads sound only from an imported take or your microphone.</p>
+      <p>DubLock holds your shot, lip movement, cue text and replacement audio in memory.
+        Rehearsal and voice recording discard camera frames after tracking.</p>
+      <p>Only <b>Film a silent shot</b> records camera video. It keeps the silent picture in this tab and asks separately before tracking.
+        Retake or discard it before analysis, or clear the session afterward. MP4 exports include that picture.</p>
       <p>Delete individual takes or leave the studio to clear the session. Reloading or closing the tab also clears it.
         Downloaded files and your originals stay on disk until you delete them yourself.</p>
       <h3><ScanFace /> Tracking and network</h3>
@@ -43,6 +45,7 @@ export function Guide({ close }: { close: () => void }) {
       <h3><Video /> 01 &nbsp; Start with the picture</h3>
       <p>Trim to a single 1.2–15 second shot. Leave a little room on both ends.
         One well-lit face, looking forward, gives the clearest timing. The original sound is ignored.</p>
+      <p>No clip handy? Choose <b>Film a silent shot</b> on the home page. Say a line with the mic off. Review it, then confirm lip tracking.</p>
       <h3><ScanFace /> 02 &nbsp; Follow the lips</h3>
       <p>Type a cue if you know the line. Rehearse silently with the camera or record it with the mic.
         Match the orange shape to the white one. If you already filmed a second take, import its video with sound.</p>

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { ArrowRight, BookOpen, CirclePlay, Github, LockKeyhole, ScanFace, Upload, X } from 'lucide-react'
+import { ArrowRight, BookOpen, CirclePlay, Github, LockKeyhole, ScanFace, Upload, Video, X } from 'lucide-react'
 import { readClip, type Shot } from './media/clip'
 import { configured } from './tracking/tracker'
 import type { Sensor } from './domain/model'
 import { makeTake, type Take } from './domain/take'
 import { ExampleCredit, Guide, LocalSetup, Privacy, TrackerNote } from './ui/Info'
 import { Preview } from './ui/Preview'
+import { FilmShot, RecordedShot } from './ui/FilmShot'
 import { base, Brand, Dialog, Notice, Progress, repo } from './ui/shared'
 import { useJob } from './ui/useJob'
 import './ui/home.css'
 
 type Example = 'line' | 'pace'
-type Source = File | Example
+type Source = File | Example | { recording: File }
 export type Session = { shot: Shot; takes: Take[]; example?: Example }
 
 function linkedExample(): Example | undefined {
@@ -27,7 +28,7 @@ async function exampleFile(id: Example, type: 'shot' | 'take', signal: AbortSign
 
 export function Home({ start }: { start: (session: Session) => void }) {
   const picker = useRef<HTMLInputElement>(null)
-  const [page, setPage] = useState<'guide' | 'privacy'>()
+  const [page, setPage] = useState<'guide' | 'privacy' | 'film'>()
   // A deep link only opens the consent dialog. It never starts analysis.
   const [source, setSource] = useState<Source | undefined>(linkedExample)
   const [allowed, setAllowed] = useState(false)
@@ -36,6 +37,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
   const selecting = useRef(!!source)
   const [dropping, setDropping] = useState(false)
   const { run, error, setError, progress, cancel } = useJob()
+  const filmed = typeof source === 'object' && 'recording' in source
   useEffect(() => {
     const url = new URL(location.href)
     if (url.searchParams.has('example')) {
@@ -69,15 +71,23 @@ export function Home({ start }: { start: (session: Session) => void }) {
     choose(event.dataTransfer.files[0])
   }
   const closeInfo = () => setPage(undefined)
+  function film() {
+    choose()
+    setPage('film')
+  }
   function open() {
     if (!source || !allowed) return
     const selection = source
-    choose()
+    // The in-memory original may be the only copy. Let the performer retry
+    // after cancellation or an SDK error with fresh tracking consent.
+    if (filmed) setAllowed(false)
+    else choose()
     void run(async (job, show) => {
       const example = typeof selection === 'string' ? selection : undefined
       const phase = example ? 'Measuring the silent shot · 1/2' : 'Measuring the silent shot'
       show(phase, 0)
-      const file = typeof selection === 'string' ? await exampleFile(selection, 'shot', job.signal) : selection
+      const file = typeof selection === 'string' ? await exampleFile(selection, 'shot', job.signal)
+        : 'recording' in selection ? selection.recording : selection
       const { shot } = await readClip(file, {
         sensor, voice: false, job, progress: f => show(phase, f / (example ? 2 : 1)),
       })
@@ -116,7 +126,8 @@ export function Home({ start }: { start: (session: Session) => void }) {
           <button className="btn primary" onClick={() => picker.current?.click()}><Upload /> Open a shot</button>
           <button className="btn secondary" onClick={() => choose('line')}>Try an example <ArrowRight /></button>
         </div>
-        <div className="format">Or drop a video here <span>·</span> MP4, MOV, WebM <span>·</span> 1.2–15 s</div>
+        <div className="format">Drop MP4, MOV or WebM here <span>·</span> 1.2–15 s</div>
+        <button className="text-link film-link" onClick={film}><Video /> Film a silent shot</button>
         {native && <span className="native-ready"><ScanFace /> SmartSpectra key configured</span>}
       </section>
       <Preview blocked={!!(page || source || progress)} open={() => choose('line')} />
@@ -129,7 +140,9 @@ export function Home({ start }: { start: (session: Session) => void }) {
     {dropping && <div className="drop-here"><Upload /> Drop one shot to begin</div>}
     {page === 'guide' && <Guide close={closeInfo} />}
     {page === 'privacy' && <Privacy close={closeInfo} />}
-    {source && <Dialog title={typeof source === 'string' ? 'Try two real performances' : 'Before measuring the shot'} close={() => choose()}>
+    {page === 'film' && <FilmShot close={closeInfo} onShot={recording => { closeInfo(); choose({ recording }) }} />}
+    {source && !progress && <Dialog title={typeof source === 'string' ? 'Try two real performances'
+      : filmed ? 'Review your silent shot' : 'Before measuring the shot'} close={() => choose()}>
       {typeof source === 'string' ? <>
         <p>Same speaker, same line, two different days. The first clip has no audio track.
           The second brings the voice. No camera or microphone needed.</p>
@@ -140,7 +153,8 @@ export function Home({ start }: { start: (session: Session) => void }) {
             <b>A change of pace</b><small>03.89 s · Compare phrases</small></button>
         </div>
         <ExampleCredit />
-      </> : <div className="selection"><span>{source.name}</span>
+      </> : filmed ? <RecordedShot file={source.recording} discard={() => choose()} retake={film} />
+        : <div className="selection"><span>{source.name}</span>
         <button className="icon-btn" aria-label="Remove shot" onClick={() => choose()}><X /></button></div>}
       <h3 className="sensor-heading">Lip tracking</h3>
       {native && <div className="options">
@@ -150,13 +164,15 @@ export function Home({ start }: { start: (session: Session) => void }) {
       <TrackerNote sensor={sensor} />
       {!native && <LocalSetup />}
       <p>DubLock keeps clips, lip motion and audio in memory until you clear the session or close the tab. Downloads stay on disk.</p>
+      {filmed && error && <p role="alert" className="shoot-error">{error}</p>}
       <label className="agree"><input type="checkbox" checked={allowed} onChange={e => setAllowed(e.target.checked)} />
         <span>{typeof source === 'string'
           ? 'I’m 18+ and agree to analyze these licensed examples.'
-          : 'I’m 18+ and have the adult performer’s permission to analyze and edit this clip.'}</span></label>
+          : filmed ? 'I agree to lip tracking and editing for this recording.'
+            : 'I’m 18+ and have the adult performer’s permission to analyze and edit this clip.'}</span></label>
       <button disabled={!allowed} className="btn primary full" onClick={open}>Open in studio <ArrowRight /></button>
     </Dialog>}
     {progress && <Progress {...progress} cancel={cancel} />}
-    {error && <Notice message={error} clear={() => setError('')} />}
+    {error && !filmed && <Notice message={error} clear={() => setError('')} />}
   </div>
 }

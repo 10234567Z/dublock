@@ -9,9 +9,14 @@ import { Studio } from './studio/Studio'
 
 function App() {
   const [session, setSession] = useState<Session>()
+  const [visit, setVisit] = useState(0)
   useEffect(() => {
     // A history traversal can restore the entire page from the back/forward cache.
-    const clear = () => setSession(undefined)
+    // Reset pending files and camera previews as well as any open studio.
+    const clear = () => {
+      setSession(undefined)
+      setVisit(key => key + 1)
+    }
     window.addEventListener('pagehide', clear)
     return () => window.removeEventListener('pagehide', clear)
   }, [])
@@ -20,7 +25,7 @@ function App() {
     window.scrollTo(0, 0)
   }
   return session ? <Studio session={session} leave={() => switchTo()}
-    setTakes={takes => setSession(current => current && { ...current, takes })} /> : <Home start={switchTo} />
+    setTakes={takes => setSession(current => current && { ...current, takes })} /> : <Home key={visit} start={switchTo} />
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
