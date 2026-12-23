@@ -2,6 +2,7 @@ import type { InputAudioTrack } from 'mediabunny'
 import type { LipSample, PcmTake, Sensor, TrackingLog } from '../domain/model.ts'
 import { sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait } from '../tracking/tracker.ts'
+import { checkPresentation } from './presentation.ts'
 
 export type Shot = {
   file: File
@@ -58,6 +59,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
   try {
     const video = await input.getPrimaryVideoTrack().catch(() => null)
     if (!video) throw new Error('Choose a playable MP4, MOV or WebM with a video track.')
+    await checkPresentation(file, video, signal)
     const [first, end, width, height] = await Promise.all([
       video.getFirstTimestamp(), video.computeDuration(), video.getDisplayWidth(), video.getDisplayHeight(),
     ])

@@ -18,7 +18,7 @@ Use current desktop Chrome or Edge. No login, camera or microphone is needed for
 4. Choose **Export → Save MP4** or **Save WAV**. The MP4 copies the compressed picture and replaces the entire soundtrack. No titles, contours or camera preview are burned in.
 5. End the session. Open [A change of pace](https://10234567z.github.io/dublock/?example=pace). The phrase estimates disagree. Select a phrase to inspect it and listen before changing anything.
 
-For your own work, bring **one 1.2–15 s video** with a single well-lit, front-facing adult. Leave a little room at both ends. Use the same performer and the same words. H.264 MP4 is the safest choice; MOV and WebM depend on browser codec support. Limit: 180 MiB per file. The original soundtrack is ignored.
+For your own work, bring **one 1.2–15 s video** with a single well-lit, front-facing adult. Leave a little room at both ends. Use the same performer and the same words. H.264 MP4 is the safest choice; MOV and WebM depend on browser codec support. Limit: 180 MiB per file. The original soundtrack is ignored. If the file contains a non-destructive trim or multiple edits, render just the intended shot into a new file first. [DubLock checks the edit list](src/media/presentation.ts) before copying picture packets that could contain hidden frames.
 
 ## Run with SmartSpectra
 

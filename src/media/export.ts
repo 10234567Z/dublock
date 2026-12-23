@@ -1,4 +1,5 @@
 import type { PcmTake } from '../domain/model'
+import { checkPresentation, PresentationError } from './presentation.ts'
 
 class ExportError extends Error {}
 
@@ -84,6 +85,7 @@ export async function muxTake(
       throw new ExportError('Cannot read this clip. Try an H.264 MP4 or VP9 WebM, or save the WAV.', { cause })
     })
     if (!track) throw new ExportError('This file has no video track. Choose a clip or save the WAV.')
+    await checkPresentation(source, track, signal)
     const codec = await track.getCodec()
     if (!codec || !format.getSupportedVideoCodecs().includes(codec)) {
       throw new ExportError(`Cannot copy ${codec?.toUpperCase() ?? 'this video codec'} to MP4. Try an H.264 MP4 or save the WAV.`)
@@ -139,7 +141,7 @@ export async function muxTake(
   } catch (cause) {
     if (output.state === 'started') await output.cancel().catch(() => {})
     signal?.throwIfAborted()
-    if (cause instanceof ExportError) throw cause
+    if (cause instanceof ExportError || cause instanceof PresentationError) throw cause
     throw new Error('Could not finish this MP4. Try an H.264 clip or save the WAV.', { cause })
   } finally {
     input.dispose()
