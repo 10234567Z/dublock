@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Circle, MicOff, RotateCcw, Square, Video } from 'lucide-react'
+import { Circle, Download, MicOff, RotateCcw, Square, Video } from 'lucide-react'
 import { clock } from '../domain/take'
 import { filmShot, type Filming } from '../media/filmShot'
 import { useLocalVideo } from '../media/useLocalVideo'
-import { describe, Dialog } from './shared'
+import { describe, Dialog, download } from './shared'
 import './filmShot.css'
 
 function instruction(state: Filming) {
@@ -90,12 +90,13 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
 export function RecordedShot({ file, retake, discard }: { file: File; retake: () => void; discard: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   useLocalVideo(video, file)
-  return <>
+  return <div className="shot-copy">
     <video ref={video} muted controls playsInline disableRemotePlayback className="shot-review" aria-label="Recorded silent shot" />
     <div className="shot-actions">
       <button className="text-link" onClick={retake}><RotateCcw /> Retake</button>
+      <button className="text-link" onClick={() => download(file, 'dublock-silent-shot.mp4')}><Download /> Save original</button>
       <button className="text-link" onClick={discard}>Discard shot</button>
     </div>
-    <p>The camera is off. Review your shot before measuring it. Closing this dialog discards the video.</p>
-  </>
+    <p>The camera is off. Closing this dialog discards the shot. Save a copy first if you want to keep it.</p>
+  </div>
 }

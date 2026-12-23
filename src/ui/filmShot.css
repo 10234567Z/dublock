@@ -21,9 +21,30 @@
 .film-shot .sheet-actions button:last-child svg { width: 14px; fill: var(--tangerine); stroke: var(--tangerine) }
 .sheet .shoot-error { color: #9d2b0c; font-weight: 700 }
 .shot-review { display: block; max-height: 28svh; object-fit: contain }
-.shot-actions { display: flex; justify-content: space-between; padding: 8px 0 12px; gap: 10px }
-.shot-actions button { font-size: .8rem; min-height: 34px }
+.shot-actions { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 6px 0 10px; gap: 4px 10px }
+.shot-actions button { font-size: .79rem; min-height: 34px; gap: 6px }
 .shot-actions button:last-child { color: #9d2b0c }
+.shot-copy p { font-size: .84rem }
+.filmed .sensor-heading { margin-top: 0 }
+@media (min-width: 760px) {
+  .sheet.filmed[open] {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 30px;
+    width: min(838px, 100% - 48px); align-items: start;
+  }
+  .filmed .sheet-head { grid-column: 1 / -1; margin-bottom: 22px }
+  .shot-review { max-height: 50svh }
+}
+@media (max-width: 759px) {
+  .shot-copy { margin-bottom: 12px }
+  .sheet.filmed .agree { margin-block: 14px }
+  .shot-review { max-height: 22svh }
+  .shot-actions { padding-bottom: 4px }
+}
 @media (max-width: 400px) {
   .film-shot .sheet-actions .btn { padding-inline: 9px; font-size: .83rem; gap: 6px }
+  .shot-actions button { font-size: .75rem }
+}
+@media (max-width: 365px) {
+  .shot-actions { gap: 5px }
+  .shot-actions button svg { display: none }
 }

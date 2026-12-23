@@ -141,7 +141,7 @@ export function Home({ start }: { start: (session: Session) => void }) {
     {page === 'guide' && <Guide close={closeInfo} />}
     {page === 'privacy' && <Privacy close={closeInfo} />}
     {page === 'film' && <FilmShot close={closeInfo} onShot={recording => { closeInfo(); choose({ recording }) }} />}
-    {source && !progress && <Dialog title={typeof source === 'string' ? 'Try two real performances'
+    {source && !progress && <Dialog className={filmed ? 'filmed' : ''} title={typeof source === 'string' ? 'Try two real performances'
       : filmed ? 'Review your silent shot' : 'Before measuring the shot'} close={() => choose()}>
       {typeof source === 'string' ? <>
         <p>Same speaker, same line, two different days. The first clip has no audio track.
@@ -156,21 +156,23 @@ export function Home({ start }: { start: (session: Session) => void }) {
       </> : filmed ? <RecordedShot file={source.recording} discard={() => choose()} retake={film} />
         : <div className="selection"><span>{source.name}</span>
         <button className="icon-btn" aria-label="Remove shot" onClick={() => choose()}><X /></button></div>}
-      <h3 className="sensor-heading">Lip tracking</h3>
-      {native && <div className="options">
-        <button aria-pressed={sensor === 'presage'} onClick={() => selectSensor('presage')}>SmartSpectra</button>
-        <button aria-pressed={sensor === 'mediapipe'} onClick={() => selectSensor('mediapipe')}>MediaPipe</button>
-      </div>}
-      <TrackerNote sensor={sensor} />
-      {!native && <LocalSetup />}
-      <p>DubLock keeps clips, lip motion and audio in memory until you clear the session or close the tab. Downloads stay on disk.</p>
-      {filmed && error && <p role="alert" className="shoot-error">{error}</p>}
-      <label className="agree"><input type="checkbox" checked={allowed} onChange={e => setAllowed(e.target.checked)} />
-        <span>{typeof source === 'string'
-          ? 'I’m 18+ and agree to analyze these licensed examples with the data use described above.'
-          : filmed ? 'I agree to lip tracking, editing and the data use described above.'
-            : 'I’m 18+ and have the adult performer’s permission for this analysis, edit and data use.'}</span></label>
-      <button disabled={!allowed} className="btn primary full" onClick={open}>Open in studio <ArrowRight /></button>
+      <div className="tracking-consent">
+        <h3 className="sensor-heading">Lip tracking</h3>
+        {native && <div className="options">
+          <button aria-pressed={sensor === 'presage'} onClick={() => selectSensor('presage')}>SmartSpectra</button>
+          <button aria-pressed={sensor === 'mediapipe'} onClick={() => selectSensor('mediapipe')}>MediaPipe</button>
+        </div>}
+        <TrackerNote sensor={sensor} />
+        {!native && <LocalSetup />}
+        <p>Clips, lip motion and audio stay in memory until you clear the session or close this tab. Downloads stay on disk.</p>
+        {filmed && error && <p role="alert" className="shoot-error">{error}</p>}
+        <label className="agree"><input type="checkbox" checked={allowed} onChange={e => setAllowed(e.target.checked)} />
+          <span>{typeof source === 'string'
+            ? 'I’m 18+ and agree to analyze these licensed examples with the data use described above.'
+            : filmed ? 'I agree to lip tracking, editing and the data use described above.'
+              : 'I’m 18+ and have the adult performer’s permission for this analysis, edit and data use.'}</span></label>
+        <button disabled={!allowed} className="btn primary full" onClick={open}>Open in studio <ArrowRight /></button>
+      </div>
     </Dialog>}
     {progress && <Progress {...progress} cancel={cancel} />}
     {error && !filmed && <Notice message={error} clear={() => setError('')} />}
