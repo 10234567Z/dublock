@@ -1,5 +1,4 @@
 import { align } from './alignment.ts'
-import { closureTime } from './closure.ts'
 import { sampleAt } from './geometry.ts'
 import { placement } from './placement.ts'
 import type { LipSample, Match, PcmTake, TrackingLog } from './model.ts'
@@ -13,7 +12,6 @@ export interface Take {
   match: Match
   edit: number
   adjusted: boolean
-  closureMs?: number
   log?: TrackingLog
 }
 
@@ -24,8 +22,7 @@ export function makeTake(
   const match = align(reference, samples, duration)
   // Imported PCM spans its own video, which can be shorter or longer than the picture.
   const durationMs = pcm ? Math.round(pcm.samples.length * 1000 / pcm.sampleRate) : duration
-  const closureMs = match.verdict === 'unmeasured' ? undefined : closureTime(reference, samples, durationMs)
-  return { id, source, samples, durationMs, pcm, match, edit: match.shiftMs, adjusted: false, closureMs, log }
+  return { id, source, samples, durationMs, pcm, match, edit: match.shiftMs, adjusted: false, log }
 }
 
 export const activeShift = (take?: Take) => take?.adjusted ? take.edit : 0

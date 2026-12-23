@@ -4,7 +4,7 @@ import {
   Pause, Play, ScanFace, ScanLine, SkipBack, Square, StepBack, StepForward, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
-import { closureCues } from '../domain/closure'
+import { closureCues, closureTime } from '../domain/closure'
 import { frameIndex, stepFrame } from '../domain/frames'
 import { activeShift, clock, makeTake, shiftLabel, type Take } from '../domain/take'
 import { capture, initialLive, type Live } from '../media/capture'
@@ -57,7 +57,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const counter = useRef(takes[0]?.id ?? 0)
   const { run, progress, cancel, error, setError } = useJob()
   const take = takes.find(t => t.id === selected)
-  const cues = useMemo(() => closureCues(shot.samples), [shot.samples])
+  const cues = useMemo(() => closureCues(shot.samples, shot.frameTimes), [shot])
   const play = usePlayback(shot, take, setError)
   const time = record?.live.time ?? play.time
   const frame = frameIndex(shot.frameTimes, time)
@@ -177,7 +177,8 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   }
   const live = record?.live
   const current = live ? undefined : take
-  const closure = current?.closureMs
+  const closure = useMemo(() => current && current.match.verdict !== 'unmeasured'
+    ? closureTime(shot.samples, current.samples, current.durationMs, shot.frameTimes) : undefined, [current, shot])
   const atLimit = takes.length >= 8
   const inspect = (t: number) => { play.seek(t); setZoom(true) }
   const cueSet = <ClosureCues cues={cues} take={current} time={time} inspect={inspect}

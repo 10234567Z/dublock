@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { closureCues, closureTime, opening } from '../src/domain/closure.ts'
 import { sampleAt } from '../src/domain/geometry.ts'
+import { frameIndex, seekSeconds } from '../src/domain/frames.ts'
 import type { LipSample } from '../src/domain/model.ts'
 
 function sequence(...values: number[]): LipSample[] {
@@ -22,6 +23,20 @@ test('closure inspection seeks inside the picture frame with the largest raw dif
   assert.equal(sampleAt(picture, t), picture[6])
   assert.equal(sampleAt(take, t), take[6])
   assert.equal(closureTime(picture, picture), undefined)
+})
+
+test('inspection and rehearsal stay on the measured frame when tracking skips decoded images', () => {
+  const regular = Array.from({ length: 16 }, (_, i) => i * 1000 / 120)
+  const variable = [0, 31.72, 32, 66.32, 66.5, 95]
+  for (const [frames, indexes] of [[regular, [0, 4, 8, 12]], [variable, [0, 1, 3, 5]]]) {
+    const picture = sequence(.1, .01, .02, .12).map((p, i) => ({ ...p, t: frames[indexes[i]] }))
+    const take = picture.map((p, i) => ({ ...p, open: i === 2 ? .18 : .1 }))
+    const [cue] = closureCues(picture, frames)
+    const inspect = closureTime(picture, take, 120, frames)!
+    assert.equal(frameIndex(frames, seekSeconds(0, cue) * 1000), indexes[1])
+    assert.equal(frameIndex(frames, seekSeconds(0, inspect) * 1000), indexes[2])
+    assert.equal(closureTime(picture, take, cue - 1, frames), undefined)
+  }
 })
 
 test('rehearsal has one cue per measured narrowing, independent of the take and edit', () => {
