@@ -17,10 +17,12 @@ export class CameraReadings {
   private pending?: Reading[]
   private zero = Infinity
   private duration = 0
+  private observedThrough = -Infinity
   private latest = -Infinity
   private received = -Infinity
   private current: LipSample | null = null
   private consecutive = 0
+  private runStart = Infinity
   private locked?: number
   private blocked = false
   private resumeAt = -Infinity
@@ -54,6 +56,7 @@ export class CameraReadings {
   private loseLock() {
     this.current = null
     this.consecutive = 0
+    this.runStart = Infinity
     this.locked = undefined
   }
 
@@ -68,9 +71,13 @@ export class CameraReadings {
     // The worker marks invalid capture times with explicit gaps. The current
     // guidance must never erase a valid earlier result arriving in a batch.
     this.keep({ t, sample, arrival })
+    this.observedThrough = Math.max(this.observedThrough, t)
     if (sample) this.arrivals.set(t, arrival)
     else this.arrivals.delete(t)
-    if (!sample && t === this.latest) this.loseLock()
+    // A delayed correction can invalidate one of the frames that earned the
+    // current countdown. Older gaps cannot interrupt a new qualifying run.
+    const counting = !Number.isFinite(this.zero) && !this.pending
+    if (!sample && (t === this.latest || (counting && t >= this.runStart))) this.loseLock()
     // Delayed results still belong in the edit, but can't rewind the monitor.
     if (this.blocked || t < this.resumeAt || t <= this.latest) return
     if (!sample || t - this.latest > 240 || arrival - this.received > expiry) this.loseLock()
@@ -78,6 +85,7 @@ export class CameraReadings {
     this.received = arrival
     if (!sample || arrival - t > maxDelay) return this.loseLock()
     this.current = sample
+    if (!this.consecutive) this.runStart = t
     if (++this.consecutive >= 3) this.locked ??= arrival
   }
 
@@ -94,6 +102,7 @@ export class CameraReadings {
     const current = at >= 0 && at <= this.duration ? this.current : null
     return {
       current, time, at: current ? at : time, hz: this.arrivals.size, hint: this.hint,
+      observedThrough: Math.max(0, this.observedThrough - this.zero),
       delayed: !!current && time - at > 180,
       count: remaining === undefined ? 0 : Math.max(0, Math.ceil(remaining / 1000)),
       ready: remaining !== undefined && remaining <= 0,

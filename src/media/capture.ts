@@ -15,6 +15,8 @@ export type Live = {
   samples: LipSample[]
   time: number
   at: number
+  /** Furthest camera timestamp with a reply, including explicit gaps. */
+  observedThrough: number
   delayed: boolean
   hint: string
   hz: number
@@ -22,7 +24,7 @@ export type Live = {
 }
 
 export const initialLive: Live = {
-  phase: 'permission', count: 0, current: null, samples: [], time: 0, at: 0,
+  phase: 'permission', count: 0, current: null, samples: [], time: 0, at: 0, observedThrough: 0,
   delayed: false, hint: '', hz: 0, peak: 0,
 }
 

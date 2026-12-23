@@ -47,7 +47,7 @@ export function ClosureCues({ cues, time, inspect, take, previous }: Props) {
  * for the camera clock to pass the nearest-sample window. Always re-read the
  * series so delayed or retracted observations can still correct the result. */
 export function ClosureRail({ cues, live }: { cues: number[]; live: Live }) {
-  const index = cues.findLastIndex(t => live.time >= t && live.at >= t + displayToleranceMs)
+  const index = cues.findLastIndex(t => live.time >= t && live.observedThrough >= t + displayToleranceMs)
   const result = index < 0 ? undefined : opening(sampleAt(live.samples, cues[index]))
   return <div className="cue-bar panel cue-rail" role="group" aria-label="Rehearsal closures">
     <b className="aim">Close on the line</b>
