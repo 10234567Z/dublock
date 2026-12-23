@@ -42,7 +42,7 @@ export function Guide({ close }: { close: () => void }) {
       <p>Type a cue if you know the line. Rehearse silently with the camera or record it with the mic.
         Match the orange shape to the white one. If you already filmed a second take, import its video with sound.</p>
       <h3><Mic /> 03 &nbsp; Trust your ears</h3>
-      <p>Switch between Raw and Adjusted. A positive shift delays the voice. A negative shift plays it earlier.
+      <p>Choose Focus lips to compare both outlines on the picture. Switch between Raw and Adjusted. A positive shift delays the voice. A negative shift plays it earlier.
         Different pacing or a gap in tracking can defeat one shift. Nudge the timing or try another take.</p>
       <p>MP4 keeps the picture and replaces all original sound. WAV saves only your new audio. Save before closing.</p>
       <div className="key-row"><kbd>Space</kbd> Play / pause <kbd>←</kbd><kbd>→</kbd> Step 40 ms</div>

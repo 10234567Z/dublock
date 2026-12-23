@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen, Camera, ChevronLeft, Download, FileVideo2, LockKeyhole, Mic, MicOff,
-  Pause, Play, ScanFace, SkipBack, Square, Trash2, X,
+  Pause, Play, ScanFace, SkipBack, Square, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
 import { activeShift, clock, makeTake, shiftLabel, type Take } from '../domain/take'
@@ -13,6 +13,7 @@ import { ExampleCredit, Guide, Privacy } from '../ui/Info'
 import { Brand, download, Notice, Progress } from '../ui/shared'
 import { useJob } from '../ui/useJob'
 import { Clear, Export, Permission, type Method } from './Prompts'
+import { Focus } from './Focus'
 import { Review, verdictLabel } from './Review'
 import { Scope } from './Scope'
 import { Timeline } from './Timeline'
@@ -27,6 +28,7 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
   const [takes, setTakes] = useState<Take[]>(first ? [first] : [])
   const [selected, setSelected] = useState(first?.id)
   const [cue, setCue] = useState('')
+  const [zoom, setZoom] = useState(false)
   const [saved, setSaved] = useState('')
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLVideoElement>(null)
@@ -114,7 +116,8 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
       const audio = shiftPcm(pcm, activeShift(take), shot.duration)
       const data = format === 'wav' ? wavBlob(audio) : await muxTake(shot.file, audio, f => showProgress('Saving picture & voice', f), job.signal)
       job.signal.throwIfAborted()
-      const name = `dublock-take-${String(take.id).padStart(2, '0')}-${take.adjusted ? `${take.edit}ms` : 'raw'}.${format}`
+      const timing = take.adjusted ? `${take.edit < 0 ? 'early' : 'delay'}-${Math.abs(take.edit)}ms` : 'raw'
+      const name = `dublock-take-${String(take.id).padStart(2, '0')}-${timing}.${format}`
       download(data, name)
       setSaved(name)
     })
@@ -144,8 +147,10 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
       <div className="studio-grid">
         <div className="picture panel">
           <div className="screen">
-            <video muted playsInline preload="auto" ref={play.video} src={play.url || undefined}
-              aria-label="Silent original picture" className="picture-video" />
+            <Focus shot={shot} time={time} live={live} take={current} zoom={zoom}>
+              <video muted playsInline preload="auto" ref={play.video} src={play.url || undefined}
+                aria-label="Silent original picture" className="picture-video" />
+            </Focus>
             {!live && <button className="screen-play" aria-label={play.playing ? 'Pause picture' : 'Play picture'} onClick={play.toggle} />}
             <span className="corner mono">{live ? (record.voice ? 'Record take' : 'Rehearsal')
               : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}</span>
@@ -163,8 +168,12 @@ export function Studio({ session: { shot, first, example }, leave }: { session: 
               </>}
             <span className="tc mono">{clock(time)} <span>/ {clock(shot.duration)}</span></span>
             <input type="range" aria-label="Scrub picture" aria-valuetext={`${clock(time)} seconds`} min={0} max={shot.duration} step={1}
+              style={{ backgroundSize: `${100 * time / shot.duration}% 4px, 100% 4px` }}
               disabled={!!live} value={Math.round(time)} onChange={e => play.seek(e.currentTarget.valueAsNumber)} />
-            {live ? (record.voice ? <Mic /> : <MicOff />) : <span className="monitor-sound mono">{current?.pcm ? 'Voice' : 'Muted'}</span>}
+            <button className="focus-btn" type="button" title="Toggle lip close-up and motion overlay"
+              aria-pressed={zoom} aria-label="Focus lips" onClick={() => setZoom(v => !v)}>
+              {zoom ? <ZoomOut /> : <ZoomIn />}<span>Focus lips</span>
+            </button>
           </div>
         </div>
         <aside className="director panel" aria-label="Performance">

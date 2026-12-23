@@ -35,7 +35,8 @@ export function lips(points: readonly Point[], width: number, height: number, t:
     const dy = (points[i].y - cy) / scale
     return [dx * cos + dy * sin, -dx * sin + dy * cos]
   })
-  return { t, open, width: w, contour }
+  const anchor = { x: cx / width, y: cy / height, scale: scale / width, roll: Math.atan2(sin, cos) }
+  return { t, open, width: w, contour, anchor }
 }
 
 /** Clip-clock nearest measured observation. A stale face must disappear. */

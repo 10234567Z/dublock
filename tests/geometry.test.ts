@@ -20,7 +20,10 @@ test('distances use eye scale and contours are relative to the mouth', () => {
   assert.equal(a.open, 0.1)
   assert.equal(a.width, 0.6)
   assert.equal(a.contour.length, 80)
-  assert.deepEqual(lips(p.map(({ x, y }) => ({ x: x * 2 + 32, y: y * 2 - 7 })), 640, 480, 101), a)
+  const b = lips(p.map(({ x, y }) => ({ x: x * 2 + 32, y: y * 2 - 7 })), 640, 480, 101)!
+  assert.deepEqual(b.contour, a.contour)
+  assert.deepEqual(a.anchor, { x: 140 / 320, y: 165 / 240, scale: 100 / 320, roll: 0 })
+  assert.deepEqual(b.anchor, { x: 312 / 640, y: 323 / 480, scale: 200 / 640, roll: 0 })
   assert.equal(lips(p.map(({ x, y }) => ({ x: 300 - y, y: x })), 320, 240, 101)?.width, a.width)
 })
 

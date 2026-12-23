@@ -8,6 +8,8 @@ export interface LipSample {
   width: number
   /** Interleaved x,y in eye-distance units, relative to the centre of the mouth. */
   contour: number[]
+  /** Mouth placement for the picture overlay only. Scale as a fraction of frame width. */
+  anchor?: { x: number; y: number; scale: number; roll: number }
 }
 
 export type Sensor = 'presage' | 'mediapipe'

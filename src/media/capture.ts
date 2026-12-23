@@ -100,7 +100,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     tracker = await openTracker(shot.sensor, job, ({ t, sample }) => {
       if (sample) {
         const time = t - zero
-        if (time >= 0 && time <= shot.duration) state.samples.push({ ...sample, t: time })
+        if (time >= 0 && time <= shot.duration) state.samples.push({ ...sample, t: time, anchor: undefined })
         last = t
         recent.push(t)
       }

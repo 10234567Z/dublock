@@ -75,7 +75,9 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
     }
     const samples: LipSample[] = []
     const sink = new CanvasSink(video, { ...sizeForTracking(width, height), fit: 'contain', poolSize: 2 })
-    const tracker = await openTracker(sensor, job, ({ sample }) => { if (sample) samples.push(sample) })
+    const tracker = await openTracker(sensor, job, ({ sample }) => {
+      if (sample) samples.push(voice ? { ...sample, anchor: undefined } : sample)
+    })
     try {
       let origin = 0, next = 0
       for await (const { canvas, timestamp } of sink.canvases(start, end)) {
