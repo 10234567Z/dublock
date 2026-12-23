@@ -27,7 +27,7 @@ function opens(picture: readonly LipSample[], i: number, step: -1 | 1) {
 /** Inspect an original-picture closure where the raw take is more open.
  * Selecting by raw difference alone keeps the frame independent of the
  * suggested edit, manual nudges and the timing currently being auditioned. */
-export function closureTime(picture: readonly LipSample[], raw: readonly LipSample[]) {
+export function closureTime(picture: readonly LipSample[], raw: readonly LipSample[], duration = Infinity) {
   let largest = 0.04
   let selected: number | undefined
   for (let i = 1; i + 1 < picture.length; i++) {
@@ -38,6 +38,7 @@ export function closureTime(picture: readonly LipSample[], raw: readonly LipSamp
     if (!opens(picture, i, -1) || !opens(picture, i, 1)) continue
     // Seek just inside this frame to avoid rounding down to its predecessor.
     const t = Math.round(p.t + Math.min(10, (picture[i + 1].t - p.t) / 3))
+    if (t >= duration) continue
     const other = sampleAt(raw, t, 45)
     if (!other || other.gapBefore || other.gapAfter || other.open - p.open <= largest) continue
     largest = other.open - p.open

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activeShift, clock, cue, makeTake, rehearsalHint, shiftLabel, timingChoice, timingHint, trimNotice } from '../src/domain/take.ts'
+import { activeShift, clock, cue, makeTake, rehearsalHint, shiftLabel, takeSample, timingChoice, timingHint, trimNotice } from '../src/domain/take.ts'
 import { placement } from '../src/domain/placement.ts'
 import { shiftPcm } from '../src/media/export.ts'
 
@@ -12,6 +12,25 @@ test('a suggestion never changes the audible edit until selected', () => {
   take.adjusted = true
   assert.equal(activeShift(take), 120)
   assert.equal(cue([], [], 1800), null)
+})
+
+test('displayed take contours stop at the actual replacement boundaries after a timing change', () => {
+  const samples = [0, 1380].map(t => ({ t, open: .12, width: .65, contour: [] }))
+  const pcm = { sampleRate: 44100, samples: new Float32Array(44100 * 1.4) }
+  const take = makeTake([], 2000, 1, 'file', samples, pcm)
+  assert.equal(takeSample(take, 0), samples[0])
+  assert.equal(takeSample(take, 1400), null)
+  take.adjusted = true
+  take.edit = 80
+  assert.equal(takeSample(take, 79), null)
+  assert.equal(takeSample(take, 80), samples[0])
+  assert.equal(takeSample(take, 1479), samples[1])
+  assert.equal(takeSample(take, 1480), null)
+  take.edit = -120
+  assert.equal(takeSample(take, 1279), samples[1])
+  assert.equal(takeSample(take, 1280), null)
+  const rehearsal = makeTake([], 1400, 2, 'rehearsal', samples)
+  assert.equal(takeSample(rehearsal, 1400), null)
 })
 
 test('silent and quiet cuts disclose both ends, including overflow at raw timing', () => {

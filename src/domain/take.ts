@@ -1,11 +1,13 @@
 import { align } from './alignment.ts'
 import { closureTime } from './closure.ts'
+import { sampleAt } from './geometry.ts'
 import { placement } from './placement.ts'
 import type { LipSample, Match, PcmTake, TrackingLog } from './model.ts'
 
 export interface Take {
   id: number
   samples: LipSample[]
+  durationMs: number
   pcm?: PcmTake
   source: 'camera' | 'file' | 'rehearsal'
   match: Match
@@ -20,11 +22,19 @@ export function makeTake(
   source: Take['source'], samples: LipSample[], pcm?: PcmTake, log?: TrackingLog,
 ): Take {
   const match = align(reference, samples, duration)
-  const closureMs = match.verdict === 'unmeasured' ? undefined : closureTime(reference, samples)
-  return { id, source, samples, pcm, match, edit: match.shiftMs, adjusted: false, closureMs, log }
+  // Imported PCM spans its own video, which can be shorter or longer than the picture.
+  const durationMs = pcm ? Math.round(pcm.samples.length * 1000 / pcm.sampleRate) : duration
+  const closureMs = match.verdict === 'unmeasured' ? undefined : closureTime(reference, samples, durationMs)
+  return { id, source, samples, durationMs, pcm, match, edit: match.shiftMs, adjusted: false, closureMs, log }
 }
 
 export const activeShift = (take?: Take) => take?.adjusted ? take.edit : 0
+
+/** Never carry a nearby mouth shape into silence padded before or after a take. */
+export function takeSample(take: Take, pictureTime: number) {
+  const t = pictureTime - activeShift(take)
+  return t < 0 || t >= take.durationMs ? null : sampleAt(take.samples, t)
+}
 
 /** A short moving comparison during rehearsal. Avoid reporting a lag from
  * static poses, sparse input or an ambiguous interval. */

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { outerLength, sampleAt } from '../domain/geometry'
 import type { LipSample } from '../domain/model'
-import { activeShift, type Take } from '../domain/take'
+import { takeSample, type Take } from '../domain/take'
 import type { Shot } from '../media/clip'
 import type { Live } from '../media/capture'
 import { ring } from '../ui/paths'
@@ -44,7 +44,7 @@ export function Focus({ shot, time, pictureTime, live, take, zoom, children }: P
   const picture = sampleAt(samples, pictureTime)
   const anchor = picture?.anchor
   const stroke = zoom ? 2.2 / crop.mag : 1.35
-  const other = live ? !live.delayed && live.current : take && sampleAt(take.samples, time - activeShift(take))
+  const other = live ? !live.delayed && live.current : take && takeSample(take, time)
   return <div className="viewport" ref={viewport}>
     <div className="framing" style={{ transform: zoom ? crop.transform : undefined }}>
       {children}

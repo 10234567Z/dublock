@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { opening } from '../domain/closure'
 import { outerLength, sampleAt } from '../domain/geometry'
 import type { LipSample } from '../domain/model'
-import { activeShift, cue, type Take } from '../domain/take'
+import { cue, takeSample, type Take } from '../domain/take'
 import type { Live } from '../media/capture'
 import { ring } from '../ui/paths'
 
@@ -36,7 +36,7 @@ export function Scope({ samples, time, pictureTime, live, take, paused }: {
   // Compare the lips to the picture sample from the same instant even when
   // inference trails playback. The on-picture target itself stays current.
   const ref = sampleAt(samples, live?.at ?? pictureTime)
-  const other = live ? live.current : take && sampleAt(take.samples, time - activeShift(take))
+  const other = live ? live.current : take && takeSample(take, time)
   const name = live ? 'Camera' : 'Take'
   const description = `Picture lips ${opening(ref)}.${live || take ? ` ${name} lips ${opening(other)}.` : ''}`
   return <section className="scope" aria-label="Lip comparison">
