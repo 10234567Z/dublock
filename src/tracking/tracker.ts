@@ -1,5 +1,5 @@
 import type { Sensor, TrackingLog } from '../domain/model.ts'
-import { pack, type Reading, type Update } from './wire.ts'
+import { pack, type Guidance, type Reading, type Update } from './wire.ts'
 
 export type Frame = HTMLCanvasElement | OffscreenCanvas
 export type Tracker = Awaited<ReturnType<typeof openTracker>>
@@ -29,6 +29,7 @@ export async function openTracker(
   sensor: Sensor,
   job: AbortController,
   read: (event: Reading) => void,
+  guide?: (event: Guidance) => void,
 ) {
   const { signal } = job
   signal.throwIfAborted()
@@ -41,6 +42,8 @@ export async function openTracker(
   const log: TrackingLog = { frames: 0, usable: 0 }
   let stopped = false
   let finishing = false
+  let drained = false
+  let guidance = ''
   let timer: number
   let last = -Infinity
 
@@ -70,14 +73,22 @@ export async function openTracker(
         if (event.sample) log.usable++
         read(event)
         break
+      case 'guidance':
+        guidance = event.message
+        guide?.(event)
+        break
       case 'summary': log.native = event.native; break
       case 'error': job.abort(new Error(event.message)); break
-      case 'closed': closed.resolve(); break
+      case 'closed':
+        if (!finishing) job.abort(new Error('The local tracking session stopped early. Retry the take.'))
+        drained = true
+        closed.resolve()
+        break
     }
   }
   if (ws) {
     const disconnected = () => {
-      if (!stopped && !finishing) job.abort(new Error('Lost the local SmartSpectra connection. Check the server.'))
+      if (!stopped && !drained) job.abort(new Error('Lost the local SmartSpectra connection. Check the server.'))
     }
     ws.onerror = disconnected
     ws.onclose = disconnected
@@ -125,9 +136,9 @@ export async function openTracker(
         await closed.promise
         signal.throwIfAborted()
         if (!log.native?.accepted) throw new Error('SmartSpectra accepted no frames. Check the SDK and retry.')
-        if (!log.native.landmarks) throw new Error('SmartSpectra returned no landmarks. Check lighting or reopen with MediaPipe.')
+        if (!log.native.landmarks) throw new Error(`SmartSpectra returned no landmarks. ${guidance || 'Check lighting or reopen with MediaPipe.'}`)
         if (!log.native.mapped) throw new Error('SmartSpectra timestamps did not match the input. Check the SDK version.')
-        if (!log.usable) throw new Error('SmartSpectra found no stable, usable lips. Move closer and look forward.')
+        if (!log.usable) throw new Error(`SmartSpectra found no stable, usable lips. ${guidance || 'Move closer and look forward.'}`)
       }
       dispose()
       return log

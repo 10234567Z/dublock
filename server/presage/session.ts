@@ -1,8 +1,10 @@
 import {
   MetricType, PixelFormat, SmartSpectraErrorCode as Code, SmartSpectraLogLevel, SmartSpectraSDK,
+  ValidationCode as Status,
 } from '@smartspectra/node-sdk'
 import { decodeMetrics } from '@smartspectra/node-sdk/messages'
 import type { PresageSample } from '../presage.ts'
+import type { Guidance } from '../../src/tracking/wire.ts'
 
 // Native messages may contain configuration or credentials. Only expose fixed text.
 function message(code: unknown) {
@@ -13,9 +15,31 @@ function message(code: unknown) {
     case Code.kNetworkError: return 'Could not reach Presage. Check your connection and retry.'
     case Code.kServerError: return 'Presage is unavailable. Please try again later.'
     case Code.kConfigurationFailed: return 'Presage could not configure face tracking.'
-    case Code.kSustainedLowFrameRate: return 'Camera frame rate too low. Improve lighting and retry at 30 fps.'
+    case Code.kSustainedLowFrameRate: return 'SmartSpectra needs a steadier frame rate. Try a 30 fps clip or improve camera lighting.'
     case Code.kTimestampGap: return 'Camera feed interrupted. Restart capture.'
     default: return 'Presage face tracking failed. Restart capture.'
+  }
+}
+
+// Translate only known, face-relevant codes. The SDK's free-text argument
+// never leaves the worker. An empty message clears the previous instruction.
+function direction(code: number) {
+  switch (code) {
+    case Status.kNoFaceFound: return 'Bring your face into view.'
+    case Status.kMultipleFacesFound: return 'Keep only one face in view.'
+    case Status.kFaceNotCentered: return 'Center your face in the frame.'
+    case Status.kFaceSizeOutOfRange: return 'Fit your whole face in the frame.'
+    case Status.kTooDark: return 'Add light in front of your face.'
+    case Status.kTooBright: return 'Reduce glare or backlighting.'
+    case Status.kCameraTuning: return 'Let the camera adjust.'
+    case Status.kFrameRateTooLow: return 'Low frame rate. Aim for 30 fps.'
+    case Status.kExcessiveMotion: return 'Steady your head and camera.'
+    case Status.kFaceTooClose: return 'Move back a little.'
+    case Status.kFaceTooFar: return 'Move closer to the camera.'
+    case Status.kFaceTooHigh: return 'Move down a little.'
+    case Status.kFaceTooLow: return 'Move up a little.'
+    case Status.kFaceNotForward: return 'Look straight at the camera.'
+    default: return ''
   }
 }
 
@@ -40,6 +64,7 @@ export async function startSession(
   sdk: SmartSpectraSDK,
   onSample: (sample: PresageSample) => void,
   onError: (message: string) => void,
+  onGuidance?: (update: Guidance) => void,
 ) {
   const pending = new Map<number, number>()
   let offsetUs: number | undefined
@@ -49,6 +74,8 @@ export async function startSession(
   let failure: string | undefined
   let closing: Promise<void> | undefined
   let draining = false
+  let lastStatusUs = 0
+  let lastDirection = ''
   const stats = { accepted: 0, dropped: 0, landmarks: 0, mapped: 0, stable: 0, resets: 0, points: 0 }
 
   async function release() {
@@ -86,6 +113,19 @@ export async function startSession(
 
   try {
     sdk.on('error', fail)
+    sdk.on('validationStatus', (code, us) => {
+      if (!onGuidance || failure || (closing && !draining)) return
+      if (us > 0 && us < lastStatusUs) return
+      if (us > 0) lastStatusUs = us
+      const text = direction(code)
+      if (lastDirection === text) return
+      lastDirection = text
+      const blocked = code === Status.kNoFaceFound || code === Status.kMultipleFacesFound
+      // Only a known input timestamp can establish a boundary in the edit.
+      const t = pending.get(us)
+      if (blocked) pending.delete(us)
+      onGuidance({ type: 'guidance', message: text, blocked, t })
+    })
     sdk.on('frameSentThrough', (sent, us) => {
       if (!sent && pending.delete(us)) stats.dropped++
     })

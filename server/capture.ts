@@ -17,7 +17,7 @@ async function start() {
   const session = await openPresage(process.env.PRESAGE_API_KEY ?? '', ({ t, points, stable, reset }) => {
     const sample = stable && !reset ? lips(points, width, height, t) : null
     send({ type: 'reading', t, sample })
-  }, fail)
+  }, fail, send)
   let stopped = false
   async function stop(drain = false) {
     if (stopped) return

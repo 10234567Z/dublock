@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PixelFormat, SmartSpectraErrorCode as Code, SmartSpectraSDK } from '@smartspectra/node-sdk'
+import { PixelFormat, SmartSpectraErrorCode as Code, SmartSpectraSDK, ValidationCode as Status } from '@smartspectra/node-sdk'
 import { Metrics } from '@smartspectra/node-sdk/messages'
 import { openPresage, type PresageSample } from '../server/presage.ts'
 import { startSession } from '../server/presage/session.ts'
+import type { Guidance } from '../src/tracking/wire.ts'
 
 // Use the binding's real listener dispatch and protobuf codec. Never create a
 // native session: the constructor is lazy and all native operations are replaced.
@@ -43,9 +44,37 @@ async function setup() {
   const sdk = new TestSession()
   const samples: PresageSample[] = []
   const errors: string[] = []
-  const session = await startSession(sdk, s => samples.push(s), e => errors.push(e))
-  return { ...session, sdk, samples, errors }
+  const guidance: Guidance[] = []
+  const session = await startSession(sdk, s => samples.push(s), e => errors.push(e), g => guidance.push(g))
+  return { ...session, sdk, samples, errors, guidance }
 }
+
+test('validation coalesces repeated codes, excludes SDK text and marks blocked input times', async () => {
+  const { sdk, push, close, guidance, samples, errors } = await setup()
+  for (const t of [0, 33, 66, 99, 132, 165]) push(rgba, 3, 2, t)
+  const stamp = (i: number) => sdk.frames[i][5]
+  const status = (code: number, i: number) => sdk.emit('validationStatus', code, stamp(i), 'private context')
+  status(Status.kTooDark, 0)
+  status(Status.kTooDark, 1)
+  status(Status.kNoFaceFound, 2)
+  status(Status.kFrameRateTooLow, 0) // late
+  status(Status.kMultipleFacesFound, 3)
+  status(Status.kOk, 4)
+  status(9999, 4)
+  status(Status.kFrameRateTooLow, 5)
+  sdk.metrics({ landmarks: [2, 3, 4, 5].map(i => ({ timestamp: stamp(i), value, stable: true })) }, stamp(5))
+  await close()
+  status(Status.kFaceTooHigh, 5)
+  assert.deepEqual(guidance.map(g => [g.t, g.message, g.blocked]), [
+    [0, 'Add light in front of your face.', false],
+    [66, 'Bring your face into view.', true],
+    [99, 'Keep only one face in view.', true],
+    [132, '', false],
+    [165, 'Low frame rate. Aim for 30 fps.', false],
+  ])
+  assert.deepEqual(samples.map(s => s.t), [132, 165])
+  assert.deepEqual(errors, [])
+})
 
 test('custom input accepts pre-roll immediately and matches batched landmark timestamps', async () => {
   const { sdk, push, close, samples } = await setup()

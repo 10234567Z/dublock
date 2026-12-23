@@ -1,7 +1,9 @@
 import type { LipSample, TrackingLog } from '../domain/model.ts'
 
 export type Reading = { type: 'reading'; t: number; sample: LipSample | null }
-export type Update = Reading | { type: 'ready' | 'closed' | 'accepted' | 'skipped' }
+/** Fixed guidance only. A blocking status may arrive without a landmark packet. */
+export type Guidance = { type: 'guidance'; message: string; blocked: boolean; t?: number }
+export type Update = Reading | Guidance | { type: 'ready' | 'closed' | 'accepted' | 'skipped' }
   | { type: 'error'; message: string }
   | { type: 'summary'; native: NonNullable<TrackingLog['native']> }
 export const header = 12

@@ -78,7 +78,9 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
     }
     const series = new LipSeries(!voice)
     const sink = new CanvasSink(video, { ...sizeForTracking(width, height), fit: 'contain', poolSize: 2 })
-    const tracker = await openTracker(sensor, job, ({ t, sample }) => series.add(t, sample))
+    const tracker = await openTracker(sensor, job, ({ t, sample }) => series.add(t, sample), ({ t, blocked }) => {
+      if (blocked && t !== undefined) series.add(t, null)
+    })
     let log: TrackingLog
     try {
       let origin = 0, next = 0
