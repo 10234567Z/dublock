@@ -145,10 +145,22 @@ test('cancel, leave the tab and retake discard the camera recording', async ({ b
     await page.keyboard.press('Escape')
     await preview(page)
     await button(page, 'Start countdown').click()
+    await button(page, 'Cancel').focus()
+    await expect(button(page, 'Stop filming')).toBeEnabled()
+    await expect(button(page, 'Cancel')).toBeFocused()
     await button(page, 'Stop filming').click()
-    const previous = await page.getByLabel('Recorded silent shot').evaluate(v => (v as HTMLVideoElement).src)
+    const player = await page.getByLabel('Recorded silent shot').evaluateHandle(el => el as HTMLVideoElement)
+    const previous = await player.evaluate(async video => {
+      await video.play()
+      if (document.pictureInPictureEnabled) await video.requestPictureInPicture()
+      return video.src
+    })
     await button(page, 'Retake').click()
     await expect(page.getByLabel('Recorded silent shot')).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(false)
+    // Chromium can retain the previous URL string in currentSrc after emptying
+    // a player. Check the decoder, the selected source and access to its bytes.
+    expect(await player.evaluate(v => [v.readyState, v.paused, v.hasAttribute('src')])).toEqual([0, true, false])
     expect(await page.evaluate(url => fetch(url).then(() => 'available', () => 'revoked'), previous)).toBe('revoked')
     await expect(button(page, 'Preview camera')).toBeDisabled()
     await page.keyboard.press('Escape')

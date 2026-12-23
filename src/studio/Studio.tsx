@@ -187,13 +187,14 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
         <div className="picture panel">
           <div className="screen">
             <Focus shot={shot} time={time} live={live} take={current} zoom={zoom}>
-              <video muted playsInline preload="auto" ref={play.video} src={play.url || undefined}
+              <video muted playsInline preload="auto" ref={play.video} disableRemotePlayback
                 aria-label="Silent original picture" className="picture-video" />
             </Focus>
             {!live && <button className="screen-play" aria-label={play.playing ? 'Pause picture' : 'Play picture'} onClick={play.toggle} />}
             <span className="corner mono">{live ? (record.voice ? 'Record take' : 'Rehearsal')
               : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}</span>
-            <video muted playsInline ref={camera} className={`camera-preview ${live ? 'is-active' : ''}`} aria-label="Mirrored camera" />
+            <video muted playsInline disableRemotePlayback disablePictureInPicture ref={camera}
+              className={`camera-preview ${live ? 'is-active' : ''}`} aria-label="Mirrored camera" />
             {live?.phase === 'count' && live.count > 0 && <span className="count">{live.count}</span>}
             {cue && <span className="script-cue">{cue}</span>}
           </div>

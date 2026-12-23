@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { activeShift, type Take } from '../domain/take.ts'
 import type { Shot } from './clip.ts'
 import { shiftPcm } from './export.ts'
+import { useLocalVideo } from './useLocalVideo.ts'
 
 /** Picture is always muted. One Web Audio source per play or A/B switch. */
 export function usePlayback(shot: Shot, take: Take | undefined, report: (message: string) => void) {
@@ -12,7 +13,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   const request = useRef(0)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [url, setUrl] = useState('')
+  useLocalVideo(video, shot.file)
   const shift = activeShift(take)
   const pcm = take?.pcm
 
@@ -45,10 +46,7 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   }, [mute, pcm, position, shift, shot.duration])
 
   useEffect(() => {
-    const local = URL.createObjectURL(shot.file)
-    setUrl(local)
     return () => {
-      URL.revokeObjectURL(local)
       request.current++
       running.current = false
       mute()
@@ -119,5 +117,5 @@ export function usePlayback(shot: Shot, take: Take | undefined, report: (message
   }, [pause, pcm, position, report, seek, shot])
   const toggle = useCallback(() => { if (running.current) pause(); else void play() }, [pause, play])
 
-  return { video, url, playing, time, pause, play, toggle, seek }
+  return { video, playing, time, pause, play, toggle, seek }
 }

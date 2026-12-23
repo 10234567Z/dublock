@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { StrictMode, useEffect, useState } from 'react'
 import '@fontsource-variable/manrope'
 import '@fontsource/ibm-plex-mono/latin-500.css'
@@ -13,10 +14,10 @@ function App() {
   useEffect(() => {
     // A history traversal can restore the entire page from the back/forward cache.
     // Reset pending files and camera previews as well as any open studio.
-    const clear = () => {
+    const clear = () => flushSync(() => {
       setSession(undefined)
       setVisit(key => key + 1)
-    }
+    })
     window.addEventListener('pagehide', clear)
     return () => window.removeEventListener('pagehide', clear)
   }, [])

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Circle, MicOff, RotateCcw, Square, Video } from 'lucide-react'
 import { clock } from '../domain/take'
 import { filmShot, type Filming } from '../media/filmShot'
+import { useLocalVideo } from '../media/useLocalVideo'
 import { describe, Dialog } from './shared'
 import './filmShot.css'
 
@@ -29,7 +30,9 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
   }, [])
   const canStop = state?.step === 'record' && state.elapsed >= 1200
   useEffect(() => {
-    if (state?.step === 'preview' || canStop) action.current?.focus({ preventScroll: true })
+    const active = document.activeElement
+    if (active !== document.body && active !== action.current?.closest('dialog')) return
+    if (state?.step === 'preview' || canStop) action.current?.focus()
   }, [state?.step, canStop])
 
   async function enable() {
@@ -53,7 +56,7 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
 
   return <Dialog title="Film a silent shot" close={close} className="film-shot">
     <div className="shoot-screen" hidden={!state}>
-      <video playsInline muted ref={video} aria-label="Mirrored camera preview" />
+      <video playsInline muted disableRemotePlayback disablePictureInPicture ref={video} aria-label="Mirrored camera preview" />
       <div className="mono" aria-hidden="true">
         {state?.step === 'record' ? <><i /> Rec · {clock(state.elapsed)} / 15.00</> : 'Preview'}
       </div>
@@ -86,18 +89,9 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
 
 export function RecordedShot({ file, retake, discard }: { file: File; retake: () => void; discard: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
-  useLayoutEffect(() => {
-    const el = video.current!
-    const url = URL.createObjectURL(file)
-    el.src = url
-    return () => {
-      el.pause()
-      el.removeAttribute('src')
-      URL.revokeObjectURL(url)
-    }
-  }, [file])
+  useLocalVideo(video, file)
   return <>
-    <video ref={video} muted controls playsInline className="shot-review" aria-label="Recorded silent shot" />
+    <video ref={video} muted controls playsInline disableRemotePlayback className="shot-review" aria-label="Recorded silent shot" />
     <div className="shot-actions">
       <button className="text-link" onClick={retake}><RotateCcw /> Retake</button>
       <button className="text-link" onClick={discard}>Discard shot</button>
