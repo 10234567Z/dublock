@@ -3,7 +3,8 @@ import { sizeForTracking } from '../domain/geometry.ts'
 import { openTracker, wait, type Tracker } from '../tracking/tracker.ts'
 import type { Shot } from './clip.ts'
 import { audible } from './voice.ts'
-import { prepareMic, waitForMedia } from './mic.ts'
+import { prepareMic } from './mic.ts'
+import { getDevices, safeMediaError, waitForMedia } from './devices.ts'
 import { CameraReadings } from './camera.ts'
 
 export type Live = {
@@ -24,32 +25,6 @@ export const initialLive: Live = {
   delayed: false, hint: '', hz: 0, peak: 0,
 }
 
-function safeMediaError(error: unknown, voice: boolean) {
-  const devices = voice ? 'camera and microphone' : 'camera'
-  if (error instanceof DOMException) {
-    if (error.name === 'AbortError') return new Error('Capture was interrupted. Check your devices and retry.')
-    if (error.name === 'NotAllowedError') return new Error(`Allow ${devices} access in your browser to start.`)
-    if (error.name === 'NotFoundError') return new Error(`Connect your ${devices}, or import a filmed take.`)
-    if (error.name === 'NotReadableError') return new Error(`Close other apps using your ${devices} and retry.`)
-  }
-  return error
-}
-
-function getDevices(voice: boolean, signal: AbortSignal) {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open DubLock over HTTPS or localhost to use your camera.')
-  return new Promise<MediaStream>((resolve, reject) => {
-    const abort = () => reject(signal.reason)
-    signal.addEventListener('abort', abort, { once: true })
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
-      audio: voice && { echoCancellation: false, autoGainControl: false, noiseSuppression: false, channelCount: 1 },
-    }).then(stream => {
-      if (signal.aborted) stream.getTracks().forEach(track => track.stop())
-      else resolve(stream)
-    }, reject).finally(() => signal.removeEventListener('abort', abort))
-  })
-}
-
 type Capture = {
   shot: Shot
   picture: HTMLVideoElement
@@ -61,6 +36,7 @@ type Capture = {
 
 export async function capture({ shot, picture, camera, voice, job, update }: Capture) {
   const { signal } = job
+  const purpose = voice ? 'voice' : 'rehearsal'
   const audio = voice ? new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }) : null
   let stream: MediaStream | undefined
   let tracker: Tracker | undefined
@@ -106,7 +82,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     picture.currentTime = shot.start
     // Start on the user gesture and handle failure even while permission is pending.
     const resume = audio?.resume().catch(interrupted)
-    stream = await getDevices(voice, signal)
+    stream = await getDevices(purpose, signal)
     signal.throwIfAborted()
     stream.getTracks().forEach(track => track.addEventListener('ended', ended, { once: true }))
     render({ phase: 'setup' })
@@ -187,7 +163,7 @@ export async function capture({ shot, picture, camera, voice, job, update }: Cap
     log.camera = readings.summary()
     return { pcm, samples: readings.samples, log }
   } catch (error) {
-    throw signal.aborted ? signal.reason : safeMediaError(error, voice)
+    throw signal.aborted ? signal.reason : safeMediaError(error, purpose)
   } finally {
     document.removeEventListener('visibilitychange', left)
     window.removeEventListener('pagehide', ended)

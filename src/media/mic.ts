@@ -1,21 +1,7 @@
 import type { PcmTake } from '../domain/model.ts'
+import { waitForMedia } from './devices.ts'
 
 type Chunk = { frame: number; samples: Float32Array }
-
-// Some browser operations can stay pending even after the tracks are stopped.
-export async function waitForMedia<T>(pending: Promise<T>, signal: AbortSignal, message: string, ms = 10000) {
-  const interrupted = Promise.withResolvers<never>()
-  const cancel = () => interrupted.reject(signal.reason)
-  const timer = setTimeout(() => interrupted.reject(new Error(message)), ms)
-  signal.addEventListener('abort', cancel, { once: true })
-  if (signal.aborted) cancel()
-  try {
-    return await Promise.race([interrupted.promise, pending])
-  } finally {
-    clearTimeout(timer)
-    signal.removeEventListener('abort', cancel)
-  }
-}
 
 // Worklet messages arrive in order. Allow a little scheduling jitter at the
 // edges, but never join two parts separated by missing microphone input.

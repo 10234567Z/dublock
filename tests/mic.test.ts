@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkRecording, joinMic, waitForMedia } from '../src/media/mic.ts'
+import { checkRecording, joinMic } from '../src/media/mic.ts'
+import { waitForMedia } from '../src/media/devices.ts'
 
 test('microphone blocks are aligned to the first picture frame and gaps stay silent', () => {
   const a = { frame: 98, samples: Float32Array.of(2, 3, 4, 5) }
