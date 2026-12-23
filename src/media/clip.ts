@@ -10,6 +10,7 @@ export type Shot = {
   height: number
   start: number
   duration: number
+  frameTimes: number[]
   sensor: Sensor
   samples: LipSample[]
   log: TrackingLog
@@ -52,6 +53,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       pcm = await readVoice(file, audio, start, duration / 1000, signal)
     }
     const series = new LipSeries(!voice)
+    const frameTimes: number[] = []
     const sink = new CanvasSink(video, { ...sizeForTracking(width, height), fit: 'contain', poolSize: 2 })
     const tracker = await openTracker(sensor, job, ({ t, sample }) => series.add(t, sample))
     let log: TrackingLog
@@ -60,6 +62,8 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       for await (const { canvas, timestamp } of sink.canvases(start, end)) {
         signal.throwIfAborted()
         const t = (timestamp - start) * 1000
+        // Preserve the frame grid even at 60 fps and across missing faces.
+        if (!voice && t > (frameTimes.at(-1) ?? -Infinity)) frameTimes.push(Math.max(0, t))
         if (t < next - 0.1) continue
         // Cap high-frame-rate footage while keeping native presentation times.
         next = Math.floor(t * 0.03 + 0.003 + 1) / 0.03
@@ -82,7 +86,7 @@ export async function readClip(file: File, { sensor, voice, job, progress }: Opt
       throw new Error('No clear mouth found. Use one well-lit face looking toward the camera.')
     }
     progress(1)
-    return { shot: { file, width, height, start, duration, sensor, samples, log } satisfies Shot, pcm }
+    return { shot: { file, width, height, start, duration, frameTimes, sensor, samples, log } satisfies Shot, pcm }
   } finally {
     input.dispose()
   }
