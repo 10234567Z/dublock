@@ -52,11 +52,13 @@ Open **http://127.0.0.1:4173/**. The doctor checks native loading and key presen
 
 ### Judge walkthrough
 
-1. Wait for **SmartSpectra key configured**. Film a silent shot of yourself or open a clip. Confirm **SmartSpectra** in the tracking consent dialog. The tracker stays fixed throughout the session. Failed SDK sessions show an error; changing trackers requires fresh consent.
-2. Open **Tracking details** from the tracker name in the studio. Check the SDK version, accepted frames, landmark sets, matched timestamps, stable sets, mesh size and usable samples. A configured key alone proves none of these.
-3. Choose **Rehearse**. Give permission for the camera. Keep your face out of view briefly, then face the lens. Three consecutive usable observations start the countdown. Mouth the words with the shot. The orange outline and sample rate respond to you. Moving out of frame drops the outline and leaves a tracking gap. Press **Esc** to cancel. Rehearsal has no sound and cannot be exported.
-4. Choose **Record take** and explicitly allow both camera and mic. After the count, speak the line. Compare takes, try **Raw** and **Adjusted**, then use the ±10 ms nudges. A positive value delays the sound. Check the ends for trimmed speech.
-5. **Delete take** removes the selection. **End session → Clear session** releases the working edit. Save first. Originals and downloads are separate files.
+**Shortest live check: two SDK sessions.** Each analysis or camera attempt can consume credits. No automated test or example is needed.
+
+1. **Before tracking:** Wait for **SmartSpectra key configured**. Choose **Film a silent shot**, consent to filming and preview the camera. The fps count measures frames displayed in your browser. No SDK session or microphone starts here. Film yourself saying “Put the blue mug back, please.” Leave a beat at each end.
+2. **Session 1 · Picture:** Review it, select **SmartSpectra** and confirm lip tracking. Click the tracker name above the shot. Check for the SDK version, mapped timestamps and usable samples in **Tracking details**. The tracker stays fixed throughout the edit.
+3. **Session 2 · Camera:** Choose **Rehearse** and consent to camera tracking. Start just out of view, then face the lens. Three consecutive usable readings start the countdown. Mouth the words with the picture. Look for your changing orange contour, rate and closure readings. Move out of view briefly to test tracking loss. After the line, open **Tracking details** and check **Received by shot end**. A zero means no usable shot readings arrived in time. Rehearsal keeps the mic off.
+
+**Optional follow-up:** Rehearse twice to compare attempts, or choose **Record take** and allow both camera and mic. Each starts another SDK session. Listen to **Raw** and **Adjusted**, then try ±10 ms nudges. A positive value delays the voice. Check both ends for trimmed speech. **Delete take** removes a take. **End session → Clear session** releases the edit. Save first.
 
 See the [verification guide](docs/verification.md) for the physical-camera checks, failure cases and test boundaries.
 

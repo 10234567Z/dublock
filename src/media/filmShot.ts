@@ -4,9 +4,35 @@ import { recordSilentPicture } from './silentPicture.ts'
 
 export type Filming =
   | { step: 'permission' | 'starting' | 'finishing' }
-  | { step: 'preview'; start: () => void }
+  | { step: 'preview'; start: () => void; fps?: number }
   | { step: 'count'; count: number }
   | { step: 'record'; elapsed: number; finish: () => void }
+
+/** Count displayed preview frames, independent of the camera's advertised
+ * settings. This pass never reads pixels or opens a tracker. */
+async function preview(video: HTMLVideoElement, signal: AbortSignal, show: (state: Filming) => void) {
+  const begin = Promise.withResolvers<void>()
+  const update = (fps?: number) => show({ step: 'preview', start: begin.resolve, fps })
+  update()
+  let frames = 0, since = performance.now()
+  function count() {
+    frames++
+    handle = video.requestVideoFrameCallback(count)
+  }
+  let handle = video.requestVideoFrameCallback(count)
+  const timer = window.setInterval(() => {
+    const now = performance.now()
+    if (!signal.aborted) update(Math.round(frames * 1000 / (now - since)))
+    since = now
+    frames = 0
+  }, 1000)
+  try {
+    await waitForMedia(begin.promise, signal, 'Preview ended after a minute. Enable the camera to try again.', 60000)
+  } finally {
+    window.clearInterval(timer)
+    video.cancelVideoFrameCallback(handle)
+  }
+}
 
 /** The optional original picture is the only camera movie the studio keeps.
  * Recording does not grant permission to track a face. No tracker opens here. */
@@ -31,7 +57,8 @@ export async function filmShot(video: HTMLVideoElement, job: AbortController, sh
   try {
     hidden()
     signal.throwIfAborted()
-    if (!('MediaStreamTrackProcessor' in window) || !globalThis.VideoEncoder || !globalThis.VideoDecoder) {
+    if (!('MediaStreamTrackProcessor' in window) || !globalThis.VideoEncoder || !globalThis.VideoDecoder ||
+        !video.requestVideoFrameCallback) {
       throw new Error('Use current desktop Chrome or Edge to film a shot, or choose an existing clip.')
     }
     stream = await getDevices('picture', signal)
@@ -46,9 +73,8 @@ export async function filmShot(video: HTMLVideoElement, job: AbortController, sh
       'The camera preview took too long to start. Retry or choose a file.')
     signal.throwIfAborted()
     track.addEventListener('mute', interrupted, { once: true })
-    const begin = Promise.withResolvers<void>()
-    show({ step: 'preview', start: begin.resolve })
-    await waitForMedia(begin.promise, signal, 'Preview ended after a minute. Enable the camera to try again.', 60000)
+    await preview(video, signal, show)
+    signal.throwIfAborted()
     for (let count = 3; count > 0; count--) {
       show({ step: 'count', count })
       await wait(1000, signal)

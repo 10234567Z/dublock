@@ -9,7 +9,9 @@ import './filmShot.css'
 function instruction(state: Filming) {
   switch (state.step) {
     case 'permission': return 'Allow camera access in your browser.'
-    case 'preview': return 'Face the light and keep your whole face in view.'
+    case 'preview': return state.fps !== undefined && state.fps < 25
+      ? 'Slow preview. Add light or close other camera apps. Aim for 30 fps.'
+      : 'Face the light and keep your whole face in view.'
     case 'count': return `Get ready · ${state.count}`
     case 'starting': return 'Starting…'
     case 'record': return 'Recording. Say your line, then pause before you stop.'
@@ -57,8 +59,10 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
   return <Dialog title="Film a silent shot" close={close} className="film-shot">
     <div className="shoot-screen" hidden={!state}>
       <video playsInline muted disableRemotePlayback disablePictureInPicture ref={video} aria-label="Mirrored camera preview" />
-      <div className="mono" aria-hidden="true">
-        {state?.step === 'record' ? <><i /> Rec · {clock(state.elapsed)} / 15.00</> : 'Preview'}
+      <div className="mono">
+        {state?.step === 'record' ? <span aria-hidden="true"><i /> Rec · {clock(state.elapsed)} / 15.00</span>
+          : state?.step === 'preview' && state.fps !== undefined ? <span title="Frames displayed in the camera preview over the last second">
+            Preview · {state.fps} fps</span> : 'Preview'}
       </div>
       {state?.step === 'count' && <b aria-hidden="true">{state.count}</b>}
     </div>
@@ -75,7 +79,7 @@ export function FilmShot({ close, onShot }: { close: () => void; onShot: (file: 
     </> : <>
       <div className="devices"><Video /> Camera <span>·</span> <MicOff /> Mic off</div>
       <p>Say one line to the camera, then record the voice separately in the studio. Only you should be in the frame.</p>
-      <p>Check the preview, then start a three-second countdown. Film for 1.2–15 seconds. Cancel or leave the tab to stop.</p>
+      <p>Check the preview frame rate, then start a three-second countdown. Aim for 30 fps. Film for 1.2–15 seconds. Cancel or leave the tab to stop.</p>
       <p>The silent video stays in this tab’s memory until you discard it or clear the session. Lip tracking needs separate permission.</p>
       {error && <p role="alert" className="shoot-error">{error}</p>}
       <label className="agree">

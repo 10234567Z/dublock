@@ -77,11 +77,22 @@ test('film a silent picture, review before tracking, then dub and export the ide
   await withCamera(baseURL, info, async page => {
     const models: string[] = []
     page.on('request', req => { if (req.url().includes('.task')) models.push(req.url()) })
+    page.on('websocket', ws => { if (ws.url().endsWith('/api/track')) models.push(ws.url()) })
     const camera = await preview(page)
+    const frameRate = page.locator('.shoot-screen .mono')
+    const direction = page.getByRole('dialog').getByRole('status')
+    await expect(frameRate).toHaveText(/Preview · [1-9]\d? fps/)
+    // The counter follows frames actually shown, independent of the source's advertised rate.
+    const previewVideo = page.getByLabel('Mirrored camera preview')
+    await previewVideo.evaluate(el => (el as HTMLVideoElement).pause())
+    await expect(frameRate).toHaveText('Preview · 0 fps')
+    await expect(direction).toContainText('Slow preview')
+    await previewVideo.evaluate(el => (el as HTMLVideoElement).play())
+    await expect(frameRate).toHaveText(/Preview · [1-9]\d? fps/)
     for (const w of [320, 390, 768, 1366]) await fit(page, w)
     await button(page, 'Start countdown').click()
-    const direction = page.getByRole('dialog').getByRole('status')
     await expect(direction).toContainText('Get ready')
+    await expect(frameRate).not.toContainText('fps')
     const finish = button(page, 'Stop filming')
     await expect(finish).toBeDisabled()
     await expect(direction).toContainText('Recording.')
