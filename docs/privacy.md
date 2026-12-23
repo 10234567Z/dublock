@@ -6,7 +6,10 @@ DubLock compares lip movement to help you time replacement dialogue. Use it only
 
 Choose the tracker before opening a shot. It also processes your takes. Explain the selected tracker’s data flow to the performer and get their consent. **Choose MediaPipe to avoid sending any requests to Presage.**
 
-Files and examples need no camera or microphone. Live tracking starts after confirmation and includes setup and countdown. Silent rehearsal uses only the camera. A voiced take also uses the microphone to check levels and record the line. Cancel capture or hide the tab to stop. You can revoke permissions in your browser’s site settings.
+Files and examples need no camera or microphone. Cancel capture or hide the tab to stop. You can revoke permissions in your browser’s site settings.
+
+- **Film a silent shot** is optional. If you choose it, confirm you are filming yourself alone, then enable the camera for a preview. No microphone or tracking is involved. Starting the countdown records a silent video after three seconds. Stop filming after 1.2–15 seconds; the camera shuts off automatically at the limit. The preview also times out after one minute of inactivity. Review, retake or discard before separately agreeing to measurement. The silent MP4 stays in this tab as your original picture, including if analysis fails and you want to retry. An exported MP4 includes that picture.
+- **Rehearse** and **Record take** each request separate consent. Live tracking starts after confirmation and includes setup and countdown. Rehearsal uses only the camera. A voiced take also uses the microphone to check levels and record the line. Both discard camera frames after tracking.
 
 Render the intended section of a non-destructively edited clip before importing it. An MP4 or MOV can keep media outside the section its player shows. DubLock checks the selected picture track’s edit list before copying frames. For a filmed replacement, it also limits decoded audio to the playback interval and rejects unsupported edits. These checks cannot remove private material visible or audible within that interval. Review every export before sharing.
 
@@ -23,7 +26,7 @@ The [SDK configuration](../server/presage/session.ts) requests only `FACE_LANDMA
 
 ## Retention and deletion
 
-DubLock keeps the working shot, cue, lip measurements, tracking counts, timing and replacement audio in memory (RAM). It ignores the original soundtrack and saves no camera video. **Delete take** drops a take and its measurements from the session. **End session → Clear session**, reload or close the tab to discard the whole session. The browser controls when memory is reclaimed. After a download starts, a temporary local link to the export remains valid for up to 30 seconds to let the browser finish saving it.
+DubLock keeps the working shot, cue, lip measurements, tracking counts, timing and replacement audio in memory. It ignores the original soundtrack. **Discard shot** or **Retake** drops the newly filmed picture before analysis. **Delete take** drops a replacement or rehearsal and its measurements. **End session → Clear session**, reload or close the tab to discard the whole session. The browser controls when memory is reclaimed. After a download starts, a temporary local link to the export remains valid for up to 30 seconds to let the browser finish saving it.
 
 Delete originals, downloaded MP4 or WAV files and any shared or backed-up copies separately. Clearing the studio does not erase provider records. Presage’s SDK policy (§§10–11) lists up to 365 days for usage records and up to seven years for security and audit records. It retains Insights while the developer account is active and deletes them within 60 days of closure, subject to exceptions. For deletion requests, contact [Presage support](mailto:support@presagetech.com).
 

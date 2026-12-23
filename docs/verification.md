@@ -18,8 +18,8 @@ Run `npm test` to check timing, ambiguity, gaps, geometry, audio placement, expo
 | Command | Inputs | What it establishes |
 | --- | --- | --- |
 | `npm run test:ui` | Licensed MP4s | Real browser decoding, MediaPipe, two verdicts, seeking, consent, editing, saving and deletion |
-| `FFMPEG=/path/to/ffmpeg npm run test:ui` | Same files, plus Chromium file-backed camera and mic | Rehearsal, recording, cancellation and device teardown with prerecorded inputs |
-| `FFMPEG=/path/to/ffmpeg npm test` | Generated codec test patterns | Compressed H.264 and VP9 packet preservation and timed AAC replacement |
+| `FFMPEG=/path/to/ffmpeg npm run test:ui` | Same files, plus Chromium file-backed camera and mic | Silent reference, rehearsal, recording, cancellation, export and device teardown with prerecorded inputs |
+| `FFMPEG=/path/to/ffmpeg npm test` | Licensed footage and generated codec test patterns | Camera video encoding and seeking, H.264 and VP9 packet preservation and timed AAC replacement |
 | `npm run test:presage` | Licensed MP4s and **your key** | Real SDK authentication, landmark callbacks and usable motion for both files; may use credits |
 | `npm run build:pages` followed by `npm run test:pages` | Static build served at `/dublock/` | Film seeking and captions, the studio link, example analysis, encoder and picture packet identity, with no Node bridge |
 
@@ -29,7 +29,8 @@ The project site is served from the root of this repository’s `gh-pages` branc
 
 Only proceed after the adult performer agrees to the [data flow](privacy.md). Get separate permission to record or publish any footage. For a private test, no screen recording is needed. Use the browser and server on the same computer, close other camera apps and keep this tab visible.
 
-- Open a 4–8 second shot of the same performer through the local server. Use a frontal view, steady light, visible consonants and a little room at each end. Select **SmartSpectra** and confirm. The label above the picture must show that tracker.
+- From the local server, open a 4–8 second shot of yourself or choose **Film a silent shot**. Try “Put the blue mug back, please.” Use a frontal view, steady light and a little room at each end. Filming the original should request only the camera. Check that the camera turns off when you reach the review screen.
+- Select **SmartSpectra** and confirm lip tracking. The label above the picture must show that tracker. The first pass measures the recorded file. The next two steps exercise the live signal.
 - Open **Tracking details**. Record the SDK version and totals for accepted frames, flow drops, landmark sets, mapped timestamps, stable sets, mesh size and usable samples. Confirm the white contour lies on the lips at several different frames using **Focus lips**.
 - Start **Rehearse**. Show that a missing face prevents the countdown. Face the lens and move your lips deliberately. The camera preview, rate, orange contour and timing trace should change together. Look away briefly during the performance and check for a gap. Rehearsal should never request the mic.
 - Reopen **Tracking details**. Compare total observations with **Samples on clip clock**. The latter excludes the countdown. The camera rate on the monitor counts usable responses received in the last second. The inspector reports usable samples per second of the shot and the median time from the browser’s camera timestamp to receipt of a usable reading. This includes browser and bridge latency. It cannot measure absolute microphone latency.
