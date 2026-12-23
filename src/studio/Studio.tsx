@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen, Camera, ChevronLeft, ChevronRight, Download, FileVideo2, LockKeyhole, Mic, MicOff,
-  Pause, Play, ScanFace, SkipBack, Square, Trash2, X, ZoomIn, ZoomOut,
+  Pause, Play, ScanFace, ScanLine, SkipBack, Square, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
 import { activeShift, clock, makeTake, shiftLabel, type Take } from '../domain/take'
@@ -159,6 +159,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   }
   const live = record?.live
   const current = live ? undefined : take
+  const closure = current?.closureMs
   const atLimit = takes.length >= 8
   return <div className="studio" ref={studio} tabIndex={-1} role="region" aria-label="Dialogue replacement studio">
     <header className="studio-head">
@@ -193,6 +194,12 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             {!live && <button className="screen-play" aria-label={play.playing ? 'Pause picture' : 'Play picture'} onClick={play.toggle} />}
             <span className="corner mono">{live ? (record.voice ? 'Record take' : 'Rehearsal')
               : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}</span>
+            {closure !== undefined && !play.playing && <button type="button" className="closure"
+              title={`Zoom to ${clock(closure)} s, where the picture lips narrow and the raw take is more open. Compare Raw and Adjusted.`}
+              aria-label="Check closure" data-here={zoom && time === closure}
+              onClick={() => { play.seek(closure); setZoom(true) }}>
+              <ScanLine /> Check closure <span className="mono">{clock(closure)}</span>
+            </button>}
             <video muted playsInline disableRemotePlayback disablePictureInPicture ref={camera}
               className={`camera-preview ${live ? 'is-active' : ''}`} aria-label="Mirrored camera" />
             {live?.phase === 'count' && live.count > 0 && <span className="count">{live.count}</span>}

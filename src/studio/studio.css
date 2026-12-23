@@ -56,6 +56,14 @@ body:has(.studio) { background: #141614 }
   position: absolute; border-radius: 6px; z-index: 1; background: #101411d9; color: #fff; pointer-events: none;
 }
 .corner { top: 16px; left: 16px; padding: 6px 10px; font-size: 10px; border: 1px solid #ffffff1f; letter-spacing: .05em }
+.closure {
+  display: flex; position: absolute; top: 14px; right: 14px; z-index: 1; align-items: center; gap: 7px;
+  padding: 7px 10px; background: #101411ed; color: #fff; border: 1px solid #ffffff45;
+  border-radius: 7px; font-size: .75rem; font-weight: 720;
+}
+.closure:hover, .closure[data-here=true] { color: var(--tangerine); border-color: currentColor }
+.closure .mono { font-size: 10px; margin-left: 1px }
+.closure svg { width: 15px; height: 15px; color: var(--tangerine) }
 .script-cue { bottom: 7%; left: 50%; transform: translateX(-50%); font-weight: 670; width: max-content; max-width: 91%; text-align: center; overflow-wrap: anywhere; padding: 6px 15px 7px; font-size: clamp(17px,1.65vw,27px); line-height: 1.4 }
 .count { inset: 50% auto auto 50%; transform: translate(-50%,-50%); width: 100px; aspect-ratio: 1; border-radius: 50%; font: 500 58px/1 var(--mono); display: grid; place-items: center }
 .camera-preview { display: none; position: absolute; top: 14px; right: 14px; width: min(25%,190px); aspect-ratio: 4/3; background: #222520; border: 1px solid #ffffff44; transform: scaleX(-1); border-radius: 8px; object-fit: contain }
@@ -288,6 +296,8 @@ body:has(.studio) { background: #141614 }
   .empty-lane { font-size: .66rem; left: 6px }
   .screen { aspect-ratio: 1.52; max-height: 36svh }
   .corner { top: 9px; left: 9px; padding: 4px 6px; font-size: 9px }
+  .closure { top: 8px; right: 9px; gap: 5px; padding: 5px 7px; font-size: .68rem }
+  .closure .mono { display: none }
   .camera-preview { top: 9px; right: 9px; width: 28% }
   .script-cue { font-size: .88rem }
   .count { width: 61px; font-size: 35px }
