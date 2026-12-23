@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen, Camera, ChevronLeft, ChevronRight, Download, FileVideo2, LockKeyhole, Mic, MicOff,
-  Pause, Play, ScanFace, ScanLine, SkipBack, Square, Trash2, X, ZoomIn, ZoomOut,
+  Pause, Play, ScanFace, ScanLine, SkipBack, Square, StepBack, StepForward, Trash2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { Session } from '../Home'
+import { frameIndex, stepFrame } from '../domain/frames'
 import { activeShift, clock, makeTake, shiftLabel, type Take } from '../domain/take'
 import { capture, initialLive, type Live } from '../media/capture'
 import { readClip } from '../media/clip'
@@ -16,6 +17,7 @@ import { Clear, Export, Inspector, Permission, type Method } from './Prompts'
 import { Focus } from './Focus'
 import { Review, verdictLabel } from './Review'
 import { Scope } from './Scope'
+import { Seek } from './Seek'
 import { Timeline } from './Timeline'
 import './studio.css'
 
@@ -54,6 +56,8 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
   const take = takes.find(t => t.id === selected)
   const play = usePlayback(shot, take, setError)
   const time = record?.live.time ?? play.time
+  const frame = frameIndex(shot.frameTimes, time)
+  const pictureTime = shot.frameTimes[frame] ?? time
   const locked = !!(record || progress || page)
   const sensor = shot.sensor === 'presage' ? 'SmartSpectra' : 'MediaPipe'
   const close = () => setPage(undefined)
@@ -89,12 +93,12 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
       if (e.code === 'Space' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         if (e.code === 'Space') play.toggle()
-        else play.seek(time + (e.key === 'ArrowLeft' ? -40 : 40))
+        else play.seek(stepFrame(shot.frameTimes, time, e.key === 'ArrowLeft' ? -1 : 1, shot.duration))
       }
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [locked, time, play])
+  }, [locked, time, play, shot])
   useEffect(() => {
     if (!saved) return
     const id = setTimeout(() => setSaved(''), 4600)
@@ -189,13 +193,14 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
       <div className="studio-grid">
         <div className="picture panel">
           <div className="screen">
-            <Focus shot={shot} time={time} live={live} take={current} zoom={zoom}>
+            <Focus shot={shot} time={time} pictureTime={pictureTime} live={live} take={current} zoom={zoom}>
               <video muted playsInline preload="auto" ref={play.video} disableRemotePlayback
                 aria-label="Silent original picture" className="picture-video" />
             </Focus>
             {!live && <button className="screen-play" aria-label={play.playing ? 'Pause picture' : 'Play picture'} onClick={play.toggle} />}
             <span className="corner mono">{live ? (record.voice ? 'Record take' : 'Rehearsal')
-              : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}</span>
+              : current?.pcm ? `Take ${current.id} · ${current.adjusted ? shiftLabel(current.edit) : 'Raw'}` : 'Silent picture'}
+              {zoom && !live && <span className="frame-count"> · Frame {frame + 1}/{shot.frameTimes.length}</span>}</span>
             {closure !== undefined && !play.playing && <button type="button" className="closure"
               title={`Zoom to ${clock(closure)} s, where the picture lips narrow and the raw take is more open. Compare Raw and Adjusted.`}
               aria-label="Check closure" data-here={zoom && time === closure}
@@ -215,11 +220,15 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
                   aria-keyshortcuts="Control+Enter" title="Play / pause (Ctrl+Enter)">
                   {play.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
                 </button>
+                <div className="steps">
+                  <button className="icon-btn" aria-label="Previous frame" title="Previous frame"
+                    onClick={() => play.seek(stepFrame(shot.frameTimes, time, -1, shot.duration))}><StepBack /></button>
+                  <button className="icon-btn" aria-label="Next frame" title="Next frame"
+                    onClick={() => play.seek(stepFrame(shot.frameTimes, time, 1, shot.duration))}><StepForward /></button>
+                </div>
               </>}
             <span className="tc mono">{clock(time)} <span>/ {clock(shot.duration)}</span></span>
-            <input type="range" aria-label="Scrub picture" aria-valuetext={`${clock(time)} seconds`} min={0} max={shot.duration} step={1}
-              style={{ backgroundSize: `${100 * time / shot.duration}% 4px, 100% 4px` }}
-              disabled={!!live} value={Math.round(time)} onChange={e => play.seek(e.currentTarget.valueAsNumber)} />
+            <Seek shot={shot} time={time} seek={play.seek} disabled={!!live} />
             <button className="focus-btn" type="button" title="Toggle lip close-up and motion overlay"
               aria-pressed={zoom} aria-label="Focus lips" onClick={() => setZoom(v => !v)}>
               {zoom ? <ZoomOut /> : <ZoomIn />}<span>Focus lips</span>
@@ -233,7 +242,7 @@ export function Studio({ session: { shot, takes, example }, leave, setTakes }: P
             aria-label="Clear cue"><X /></button>}
         </div>
         <aside className="director panel" aria-label="Performance">
-          <Scope samples={shot.samples} time={time} live={live} take={current} />
+          <Scope samples={shot.samples} time={time} pictureTime={pictureTime} live={live} take={current} />
           {record && live ? <div className="on-air">
             <h2>{record.voice ? <Mic /> : <MicOff />}{record.voice ? 'Recording session' : 'Silent rehearsal'}</h2>
             {record.voice && <div className="level"><i style={{ width: `${Math.min(100, Math.sqrt(live.peak) * 125)}%` }} /></div>}

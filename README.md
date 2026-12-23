@@ -20,6 +20,8 @@ Use current desktop Chrome or Edge. No login, camera or microphone is needed for
 4. Choose **Export → Save MP4** or **Save WAV**. The MP4 copies the compressed picture and replaces the entire soundtrack. No titles, contours or camera preview are burned in.
 5. End the session. Open [A change of pace](https://10234567z.github.io/dublock/?example=pace). The phrase estimates disagree. Select a phrase to inspect it and listen before changing anything.
 
+**Frame by frame:** With either seek slider focused, use ← / → to step through the picture’s actual presentation times. The keys work on variable-rate clips and across tracking gaps. On a wider screen, use the step buttons beside Play. **Ctrl+Enter** toggles playback from a studio button or slider.
+
 **No footage handy?** Choose **Film a silent shot** in desktop Chrome or Edge. Check the camera preview, start the countdown and say “Put the blue mug back, please.” Leave a beat at each end. The microphone stays off. Review the silent video, then choose a tracker and consent to measurement. Try **Rehearse** before you record the voice. This whole exercise works with your own face and words.
 
 **Already have a shot?** Open **one 1.2–15 s video** with a single well-lit, front-facing adult. Use the same performer and the same words. H.264 MP4 is the safest choice; MOV and WebM depend on browser codec support. Limit: 180 MiB per file. The original soundtrack is ignored. If the file contains a non-destructive trim or multiple edits, render just the intended shot into a new file first. [DubLock checks the edit list](src/media/presentation.ts) before copying picture packets that could contain hidden frames.

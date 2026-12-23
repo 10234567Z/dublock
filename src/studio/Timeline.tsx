@@ -4,6 +4,7 @@ import type { LipSample, PcmTake } from '../domain/model'
 import { activeShift, clock, shiftLabel, type Take } from '../domain/take'
 import type { Live } from '../media/capture'
 import type { Shot } from '../media/clip'
+import { Seek } from './Seek'
 
 function trace(samples: LipSample[], duration: number, shift: number, ceiling: number) {
   let last = -Infinity
@@ -69,9 +70,7 @@ export function Timeline({ shot, take, live, time, seek }: Props) {
           {!sound && <span className="empty-lane">{live ? 'Camera tracking' : take ? 'Silent rehearsal' : 'Record or import a take to add sound'}</span>}
           <div className="playhead" style={{ left: pct(time) }} />
         </div>
-        <input className="scrub" type="range" min={0} max={duration} step={1} value={Math.round(time)}
-          aria-label="Seek shot" aria-valuetext={`${clock(time)} seconds`} disabled={!!live}
-          onChange={e => seek(e.currentTarget.valueAsNumber)} />
+        <Seek timeline shot={shot} time={time} seek={seek} disabled={!!live} />
       </div>
     </div>
     {take && <div className="window-grid">

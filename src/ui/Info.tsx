@@ -61,7 +61,7 @@ export function Guide({ close }: { close: () => void }) {
       <p>When available, <b>Check closure</b> zooms to a frame where the picture lips narrow while the raw take stays open. Compare both timings on that frame, then listen to the whole shot.</p>
       <p>MP4 keeps the picture and replaces all original sound. WAV saves only your new audio. Save before closing.</p>
       <div className="key-row"><kbd>Ctrl+Enter</kbd> Play / pause on studio buttons and sliders</div>
-      <p>Outside controls, press Space to play or pause, or ← / → to step 40 ms. Escape closes a dialog or cancels capture.</p>
+      <p>Press ← / → on the picture or timeline sliders to step one frame. The same keys work outside controls, where Space plays or pauses. Escape closes a dialog or cancels capture.</p>
       <a className="text-link" href={`${base}demo/`} target="_blank" rel="noreferrer">Watch the demo <ExternalLink /></a>
     </div>
   </Dialog>

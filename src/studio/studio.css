@@ -69,6 +69,10 @@ body:has(.studio) { background: #141614 }
 .camera-preview { display: none; position: absolute; top: 14px; right: 14px; width: min(25%,190px); aspect-ratio: 4/3; background: #222520; border: 1px solid #ffffff44; transform: scaleX(-1); border-radius: 8px; object-fit: contain }
 .camera-preview.is-active { display: block }
 .transport { height: 57px; background: #1b1e1b; border-top: 1px solid #323530; padding: 0 19px 0 10px; gap: 13px }
+.steps { display: flex; gap: 2px }
+.steps .icon-btn { width: 28px; height: 32px }
+.steps svg { width: 16px; height: 16px }
+.frame-count { color: #dddcd5 }
 .round-play { border-radius: 50%; height: 34px; width: 34px; flex: none; background: #f3f2eb; display: grid; place-items: center; color: var(--stage) }
 .round-play:hover { background: var(--tangerine) }
 .round-play svg { width: 15px; height: 15px }
@@ -234,6 +238,7 @@ body:has(.studio) { background: #141614 }
   .take-list { padding-block: 11px }
 }
 @media(max-width: 930px) {
+  .steps, .frame-count { display: none }
   .studio { --gutter: 20px }
   .studio-grid { grid-template-columns: minmax(0,1fr) 313px; gap: 10px }
   .director { padding: 12px; gap: 13px }

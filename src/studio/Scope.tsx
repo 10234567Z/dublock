@@ -27,12 +27,12 @@ function Feedback({ live, reference }: { live: Live; reference: LipSample[] }) {
   return <span className="warning">{Math.abs(lag)} ms {lag > 0 ? 'ahead · ease back' : 'behind · pick up'}</span>
 }
 
-export function Scope({ samples, time, live, take }: {
-  samples: LipSample[]; time: number; live?: Live; take?: Take
+export function Scope({ samples, time, pictureTime, live, take }: {
+  samples: LipSample[]; time: number; pictureTime: number; live?: Live; take?: Take
 }) {
   // Compare the lips to the picture sample from the same instant even when
   // inference trails playback. The on-picture target itself stays current.
-  const ref = sampleAt(samples, live?.at ?? time)
+  const ref = sampleAt(samples, live?.at ?? pictureTime)
   const other = live ? live.current : take && sampleAt(take.samples, time - activeShift(take))
   return <section className="scope" aria-label="Lip comparison">
     <div className="scope-key mono">

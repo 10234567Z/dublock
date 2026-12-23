@@ -15,11 +15,11 @@ function median(values: number[]) {
   return values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
 }
 
-type Props = { shot: Shot; time: number; live?: Live; take?: Take; zoom: boolean; children: ReactNode }
+type Props = { shot: Shot; time: number; pictureTime: number; live?: Live; take?: Take; zoom: boolean; children: ReactNode }
 
 /** Preview only. Use one crop for the shot so a change in estimate cannot
  * move the camera. Position both measured contours in the picture's pose. */
-export function Focus({ shot, time, live, take, zoom, children }: Props) {
+export function Focus({ shot, time, pictureTime, live, take, zoom, children }: Props) {
   const viewport = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -40,7 +40,7 @@ export function Focus({ shot, time, live, take, zoom, children }: Props) {
     const mag = Math.min(4.5, Math.max(1.35, Math.min(size.w * .36, size.h * .66) / projected))
     return { mag, transform: `translate(${(0.5 - x) * width * fit * mag}px, ${(0.5 - y) * height * fit * mag}px) scale(${mag})` }
   }, [samples, width, height, size])
-  const picture = sampleAt(samples, time)
+  const picture = sampleAt(samples, pictureTime)
   const anchor = picture?.anchor
   const stroke = zoom ? 2.2 / crop.mag : 1.35
   const other = live ? !live.delayed && live.current : take && sampleAt(take.samples, time - activeShift(take))
